@@ -1,0 +1,2480 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>NexusAI – Stream the Future</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@700;800;900&family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700&display=swap" rel="stylesheet"/>
+<style>
+/* ── Reset & Base ─────────────────────────────────────────────────────── */
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#070710;--purple:#9d5cff;--blue:#3d9fff;--cyan:#00e5ff;
+  --pink:#ff3daa;--gold:#ffaa3d;--green:#7dff9d;
+  --text:#f0eeff;--muted:#7a7a9a;
+  --glass:rgba(255,255,255,0.04);--border:rgba(255,255,255,0.09);
+}
+html{scroll-behavior:smooth;font-size:16px}
+body{background:var(--bg);color:var(--text);font-family:'DM Sans',sans-serif;min-height:100vh;overflow-x:hidden}
+::-webkit-scrollbar{width:5px;height:5px}
+::-webkit-scrollbar-track{background:transparent}
+::-webkit-scrollbar-thumb{background:rgba(157,92,255,0.4);border-radius:10px}
+button{cursor:pointer;font-family:'DM Sans',sans-serif}
+input{font-family:'DM Sans',sans-serif}
+
+/* ── Neural Canvas ────────────────────────────────────────────────────── */
+#neural-canvas{position:fixed;inset:0;z-index:0;pointer-events:none;opacity:0.5}
+
+/* ── Cursor glow ──────────────────────────────────────────────────────── */
+#cursor-glow{
+  position:fixed;width:320px;height:320px;border-radius:50%;
+  background:radial-gradient(circle,rgba(157,92,255,0.12) 0%,transparent 70%);
+  pointer-events:none;z-index:1;transform:translate(-50%,-50%);
+  transition:opacity 0.3s;
+}
+
+/* ── Glassmorphism ────────────────────────────────────────────────────── */
+.glass{
+  background:var(--glass);backdrop-filter:blur(18px);
+  -webkit-backdrop-filter:blur(18px);border:1px solid var(--border);
+  border-radius:16px;
+}
+
+/* ── Gradient Button ──────────────────────────────────────────────────── */
+.btn-grad{
+  background:linear-gradient(135deg,var(--purple),var(--blue));
+  border:none;color:#fff;border-radius:50px;padding:14px 36px;
+  font-size:15px;font-weight:700;font-family:'Syne',sans-serif;
+  letter-spacing:0.04em;transition:transform 0.2s,box-shadow 0.2s;
+  box-shadow:0 0 28px rgba(157,92,255,0.45);
+}
+.btn-grad:hover{transform:scale(1.05);box-shadow:0 0 44px rgba(157,92,255,0.7)}
+.btn-grad.sm{padding:8px 20px;font-size:13px}
+.btn-outline{
+  background:transparent;border:1px solid rgba(157,92,255,0.6);
+  color:#fff;border-radius:50px;padding:14px 36px;
+  font-size:15px;font-weight:700;font-family:'Syne',sans-serif;
+  letter-spacing:0.04em;transition:transform 0.2s,box-shadow 0.2s;
+}
+.btn-outline:hover{transform:scale(1.05);box-shadow:0 0 18px rgba(157,92,255,0.3)}
+.btn-outline.sm{padding:8px 20px;font-size:13px}
+
+/* ── Page Sections ────────────────────────────────────────────────────── */
+.page{display:none;position:relative;z-index:2;min-height:100vh}
+.page.active{display:block}
+
+/* ── NAV ──────────────────────────────────────────────────────────────── */
+nav#main-nav{
+  position:fixed;top:0;left:0;right:0;z-index:100;
+  height:68px;display:flex;align-items:center;
+  justify-content:space-between;padding:0 40px;
+  transition:background 0.4s,backdrop-filter 0.4s,border-color 0.4s;
+  border-bottom:1px solid transparent;
+}
+nav#main-nav.scrolled{
+  background:rgba(7,7,16,0.88);backdrop-filter:blur(22px);
+  -webkit-backdrop-filter:blur(22px);
+  border-bottom-color:rgba(255,255,255,0.07);
+}
+.nav-logo{display:flex;align-items:center;gap:10px;cursor:pointer;text-decoration:none}
+.nav-logo-icon{
+  width:34px;height:34px;border-radius:9px;
+  background:linear-gradient(135deg,var(--purple),var(--blue));
+  display:flex;align-items:center;justify-content:center;
+  font-size:16px;box-shadow:0 0 18px rgba(157,92,255,0.6);
+}
+.nav-logo-text{
+  font-family:'Syne',sans-serif;font-weight:800;font-size:22px;
+  background:linear-gradient(135deg,var(--purple),var(--blue));
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;
+  background-clip:text;letter-spacing:-0.02em;
+}
+.nav-links{display:flex;gap:28px;align-items:center}
+.nav-link{color:var(--muted);font-size:14px;font-weight:500;cursor:pointer;transition:color 0.2s;border:none;background:none;padding:0}
+.nav-link:hover{color:#fff}
+.nav-actions{display:flex;gap:12px;align-items:center}
+
+/* ── Bottom Tab Bar ───────────────────────────────────────────────────── */
+#tab-bar{
+  position:fixed;bottom:24px;left:50%;transform:translateX(-50%);
+  z-index:200;display:flex;gap:8px;
+  background:rgba(7,7,16,0.85);backdrop-filter:blur(20px);
+  -webkit-backdrop-filter:blur(20px);
+  border:1px solid rgba(255,255,255,0.1);border-radius:50px;
+  padding:8px 12px;box-shadow:0 8px 40px rgba(0,0,0,0.6);
+}
+.tab-btn{
+  background:transparent;border:none;color:var(--muted);
+  border-radius:40px;padding:8px 18px;font-size:13px;font-weight:700;
+  display:flex;align-items:center;gap:7px;transition:all 0.25s;
+}
+.tab-btn.active{
+  background:linear-gradient(135deg,var(--purple),var(--blue));
+  color:#fff;box-shadow:0 0 18px rgba(157,92,255,0.4);
+}
+
+/* ── Animations ───────────────────────────────────────────────────────── */
+@keyframes pulse{0%,100%{opacity:1;transform:scale(1)}50%{opacity:0.5;transform:scale(1.3)}}
+@keyframes fadeUp{from{opacity:0;transform:translateY(24px)}to{opacity:1;transform:translateY(0)}}
+@keyframes waveAnim{
+  0%,100%{d:path("M0,300 Q300,200 600,300 T1200,300 T1800,300")}
+  50%{d:path("M0,320 Q350,160 600,280 T1200,340 T1800,300")}
+}
+@keyframes blobFloat{0%,100%{transform:translate(0,0)}50%{transform:translate(30px,-20px)}}
+@keyframes spin{from{transform:rotate(0deg)}to{transform:rotate(360deg)}}
+.pulse-dot{animation:pulse 2s infinite}
+.fade-up{animation:fadeUp 0.6s ease both}
+
+/* ── Hero Section ─────────────────────────────────────────────────────── */
+#page-landing{padding-top:0}
+.hero{
+  min-height:100vh;display:flex;align-items:center;
+  justify-content:center;position:relative;overflow:hidden;
+  padding:0 40px;
+}
+.hero-blob1{
+  position:absolute;width:700px;height:700px;border-radius:50%;
+  background:radial-gradient(circle,rgba(157,92,255,0.18) 0%,transparent 70%);
+  top:5%;left:-10%;filter:blur(60px);pointer-events:none;
+  animation:blobFloat 12s ease-in-out infinite;
+}
+.hero-blob2{
+  position:absolute;width:600px;height:600px;border-radius:50%;
+  background:radial-gradient(circle,rgba(61,159,255,0.15) 0%,transparent 70%);
+  bottom:10%;right:-5%;filter:blur(60px);pointer-events:none;
+  animation:blobFloat 16s ease-in-out infinite reverse;
+}
+.hero-blob3{
+  position:absolute;width:400px;height:400px;border-radius:50%;
+  background:radial-gradient(circle,rgba(255,61,170,0.1) 0%,transparent 70%);
+  top:40%;right:25%;filter:blur(50px);pointer-events:none;
+  animation:blobFloat 10s ease-in-out infinite 3s;
+}
+.hero-wave-svg{position:absolute;inset:0;width:100%;height:100%;opacity:0.06;pointer-events:none}
+.hero-content{text-align:center;max-width:860px;position:relative;z-index:2}
+.hero-badge{
+  display:inline-flex;align-items:center;gap:8px;
+  background:rgba(157,92,255,0.12);border:1px solid rgba(157,92,255,0.35);
+  border-radius:50px;padding:7px 18px;font-size:12px;color:var(--purple);
+  font-weight:600;margin-bottom:32px;letter-spacing:0.06em;text-transform:uppercase;
+}
+.hero-title{
+  font-family:'Syne',sans-serif;font-size:clamp(44px,7vw,88px);
+  font-weight:900;line-height:1.05;letter-spacing:-0.04em;
+  margin-bottom:24px;color:#fff;
+}
+.grad-text{
+  background:linear-gradient(135deg,var(--purple) 0%,var(--blue) 50%,var(--cyan) 100%);
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;
+}
+.grad-text2{
+  background:linear-gradient(135deg,var(--pink),var(--purple));
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;
+}
+.hero-sub{font-size:18px;color:var(--muted);max-width:540px;margin:0 auto 44px;line-height:1.7}
+.hero-ctas{display:flex;gap:16px;justify-content:center;flex-wrap:wrap}
+.hero-stats{display:flex;gap:48px;justify-content:center;margin-top:64px;flex-wrap:wrap}
+.hero-stat-val{
+  font-family:'Syne',sans-serif;font-size:32px;font-weight:800;
+  background:linear-gradient(135deg,var(--purple),var(--blue));
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;
+}
+.hero-stat-label{font-size:13px;color:var(--muted);margin-top:4px;text-align:center}
+
+/* ── Section Headings ────────────────────────────────────────────────── */
+.section{padding:60px 40px}
+.section-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:28px}
+.section-title{font-family:'Syne',sans-serif;font-size:28px;font-weight:800}
+.section-link{color:var(--purple);font-size:13px;cursor:pointer}
+
+/* ── H-Scroll Row ─────────────────────────────────────────────────────── */
+.hrow{display:flex;gap:14px;overflow-x:auto;padding-bottom:12px;scrollbar-width:thin;scrollbar-color:rgba(157,92,255,0.2) transparent}
+
+/* ── Show Card ────────────────────────────────────────────────────────── */
+.show-card{
+  min-width:180px;border-radius:14px;overflow:hidden;cursor:pointer;
+  transition:transform 0.3s,box-shadow 0.3s;flex-shrink:0;position:relative;
+}
+.show-card.wide{min-width:260px}
+.show-card:hover{transform:scale(1.06) translateY(-4px)}
+.show-card-thumb{
+  height:110px;display:flex;align-items:center;justify-content:center;
+  font-size:48px;position:relative;
+}
+.show-card.wide .show-card-thumb{height:150px}
+.show-card-overlay{
+  position:absolute;inset:0;background:rgba(0,0,0,0.5);
+  display:flex;align-items:center;justify-content:center;opacity:0;transition:opacity 0.25s;
+}
+.show-card:hover .show-card-overlay{opacity:1}
+.play-btn{
+  width:44px;height:44px;border-radius:50%;background:rgba(255,255,255,0.9);
+  display:flex;align-items:center;justify-content:center;font-size:18px;
+  border:none;cursor:pointer;
+}
+.show-card-rating{
+  position:absolute;top:8px;right:8px;background:rgba(0,0,0,0.7);
+  border-radius:6px;padding:2px 7px;font-size:11px;color:#ffd700;font-weight:700;
+}
+.show-card-info{
+  padding:10px 12px 12px;background:rgba(255,255,255,0.04);
+  backdrop-filter:blur(10px);border-top-width:1px;border-top-style:solid;
+}
+.show-card-title{font-weight:700;font-size:13px;margin-bottom:3px}
+.show-card-genre{font-size:11px;color:var(--muted)}
+.show-card-ep{font-size:11px;margin-top:4px}
+
+/* ── Category Cards ───────────────────────────────────────────────────── */
+.cat-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:16px}
+.cat-card{
+  padding:24px 20px;cursor:pointer;transition:transform 0.25s,box-shadow 0.25s;
+  border-top-width:2px;border-top-style:solid;
+}
+.cat-card:hover{transform:translateY(-4px)}
+.cat-icon-box{
+  width:48px;height:48px;border-radius:12px;display:flex;align-items:center;
+  justify-content:center;font-size:24px;margin-bottom:14px;border-width:1px;border-style:solid;
+}
+.cat-label{font-weight:700;font-size:15px;margin-bottom:4px}
+.cat-count{font-size:12px;color:var(--muted)}
+
+/* ── Featured Creator ─────────────────────────────────────────────────── */
+.creator-spotlight{
+  padding:48px 56px;
+  background:linear-gradient(135deg,rgba(157,92,255,0.1),rgba(61,159,255,0.06));
+  display:flex;align-items:center;gap:56px;flex-wrap:wrap;
+  border-top:1px solid rgba(157,92,255,0.3);
+}
+.creator-avatar{
+  width:120px;height:120px;border-radius:50%;
+  background:linear-gradient(135deg,var(--purple),var(--pink));
+  display:flex;align-items:center;justify-content:center;font-size:52px;
+  flex-shrink:0;box-shadow:0 0 40px rgba(157,92,255,0.5);
+}
+.creator-badge{font-size:11px;color:var(--purple);text-transform:uppercase;letter-spacing:0.1em;font-weight:700;margin-bottom:10px}
+.creator-name{font-family:'Syne',sans-serif;font-size:32px;font-weight:800;margin-bottom:10px}
+.creator-desc{color:var(--muted);font-size:15px;line-height:1.7;max-width:480px;margin-bottom:20px}
+.creator-stats{display:flex;gap:32px;margin-bottom:24px;flex-wrap:wrap}
+.creator-stat-val{font-family:'Syne',sans-serif;font-weight:800;font-size:22px;color:var(--purple)}
+.creator-stat-label{font-size:12px;color:var(--muted)}
+
+/* ── Footer ───────────────────────────────────────────────────────────── */
+footer{
+  border-top:1px solid rgba(255,255,255,0.06);
+  padding:40px 40px 90px;
+  display:flex;justify-content:space-between;flex-wrap:wrap;gap:32px;
+  position:relative;z-index:2;
+}
+.footer-logo{font-family:'Syne',sans-serif;font-weight:800;font-size:20px;background:linear-gradient(135deg,var(--purple),var(--blue));-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;margin-bottom:10px}
+.footer-desc{color:var(--muted);font-size:13px;max-width:260px;line-height:1.7}
+.footer-links-group{min-width:100px}
+.footer-links-title{font-weight:700;font-size:13px;margin-bottom:14px}
+.footer-link{color:var(--muted);font-size:13px;margin-bottom:10px;cursor:pointer;transition:color 0.2s;display:block}
+.footer-link:hover{color:#fff}
+
+/* ── Dashboard ────────────────────────────────────────────────────────── */
+.dash-section{padding:100px 40px 60px}
+.dash-greeting-sub{font-size:13px;color:var(--purple);font-weight:600;text-transform:uppercase;letter-spacing:0.07em;margin-bottom:8px}
+.dash-greeting-title{font-family:'Syne',sans-serif;font-size:40px;font-weight:900;margin-bottom:8px}
+.dash-greeting-desc{color:var(--muted)}
+.continue-grid{display:flex;gap:16px;flex-wrap:wrap;margin-bottom:48px}
+.continue-card{
+  flex:1 1 260px;padding:16px;display:flex;gap:14px;cursor:pointer;
+  min-width:260px;transition:box-shadow 0.2s;
+}
+.continue-card:hover{box-shadow:0 0 24px rgba(157,92,255,0.2)}
+.continue-thumb{
+  width:72px;height:72px;border-radius:10px;display:flex;align-items:center;
+  justify-content:center;font-size:30px;flex-shrink:0;border-width:1px;border-style:solid;
+}
+.continue-info-title{font-weight:700;font-size:14px;margin-bottom:4px}
+.continue-info-ep{font-size:12px;color:var(--muted);margin-bottom:10px}
+.progress-bar{height:3px;border-radius:4px;background:rgba(255,255,255,0.1);overflow:hidden}
+.progress-fill{height:100%;border-radius:4px}
+.continue-pct{font-size:11px;color:var(--muted);margin-top:5px}
+
+/* ── Watchlist placeholder ───────────────────────────────────────────── */
+.watchlist-add{
+  min-width:140px;border-radius:14px;display:flex;flex-direction:column;
+  align-items:center;justify-content:center;gap:10px;cursor:pointer;
+  border:1.5px dashed rgba(157,92,255,0.4);background:transparent;
+  flex-shrink:0;padding:20px;transition:border-color 0.2s;
+}
+.watchlist-add:hover{border-color:var(--purple)}
+
+/* ── Analytics Cards ──────────────────────────────────────────────────── */
+.analytics-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:16px;margin-bottom:40px}
+.analytics-card{padding:24px 22px}
+.analytics-top{display:flex;justify-content:space-between;align-items:center;margin-bottom:16px}
+.analytics-icon{font-size:24px}
+.analytics-delta{font-size:11px;color:var(--green);background:rgba(125,255,157,0.12);border-radius:20px;padding:3px 10px;font-weight:700}
+.analytics-val{font-family:'Syne',sans-serif;font-weight:800;font-size:28px;margin-bottom:4px}
+.analytics-label{font-size:12px;color:var(--muted)}
+
+/* ── Revenue Graph ────────────────────────────────────────────────────── */
+.graph-card{padding:28px 28px 20px;margin-bottom:40px}
+.graph-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:28px;flex-wrap:wrap;gap:12px}
+.graph-title{font-family:'Syne',sans-serif;font-weight:800;font-size:18px;margin-bottom:4px}
+.graph-sub{font-size:13px;color:var(--muted)}
+.graph-total{font-family:'Syne',sans-serif;font-weight:800;font-size:28px;color:var(--blue)}
+.bar-chart{display:flex;align-items:flex-end;gap:8px;height:130px}
+.bar-wrap{flex:1;display:flex;flex-direction:column;align-items:center;gap:6px}
+.bar{
+  width:100%;border-radius:5px 5px 2px 2px;
+  background:rgba(157,92,255,0.25);transition:background 0.3s;
+  cursor:pointer;min-height:8px;
+}
+.bar:hover,.bar.active{background:linear-gradient(180deg,var(--purple),var(--blue))}
+.bar-label{font-size:9px;color:var(--muted)}
+
+/* ── Content Table ────────────────────────────────────────────────────── */
+.table-card{padding:0;overflow:hidden}
+.table-header-row{padding:20px 24px;border-bottom:1px solid rgba(255,255,255,0.07);display:flex;justify-content:space-between;align-items:center}
+.table-title-text{font-family:'Syne',sans-serif;font-weight:800;font-size:17px}
+table{width:100%;border-collapse:collapse}
+thead th{padding:14px 24px;text-align:left;font-size:12px;color:var(--muted);font-weight:600;text-transform:uppercase;letter-spacing:0.06em;border-bottom:1px solid rgba(255,255,255,0.06)}
+tbody tr{border-bottom:1px solid rgba(255,255,255,0.04);transition:background 0.2s}
+tbody tr:hover{background:rgba(255,255,255,0.03)}
+tbody td{padding:16px 24px;font-size:14px}
+.status-badge{font-size:11px;font-weight:700;padding:4px 12px;border-radius:20px}
+.status-live{background:rgba(125,255,157,0.12);color:var(--green)}
+.status-processing{background:rgba(157,92,255,0.15);color:var(--purple)}
+.status-draft{background:rgba(255,255,255,0.07);color:var(--muted)}
+.table-action{font-size:12px;color:var(--purple);cursor:pointer;padding:5px 12px;border:1px solid rgba(157,92,255,0.3);border-radius:8px;transition:background 0.2s;background:transparent;margin-right:6px}
+.table-action:hover{background:rgba(157,92,255,0.15)}
+
+/* ── Video Player ─────────────────────────────────────────────────────── */
+.player-layout{display:flex;gap:0;flex-wrap:wrap}
+.player-main{flex:1 1 640px}
+.player-box{
+  background:linear-gradient(135deg,#1a0833,var(--bg));
+  aspect-ratio:16/9;display:flex;align-items:center;justify-content:center;
+  cursor:pointer;position:relative;overflow:hidden;
+}
+.player-emoji-bg{font-size:80px;position:relative;z-index:1}
+.player-radial{position:absolute;inset:0;background:radial-gradient(ellipse at center,rgba(157,92,255,0.15),transparent 70%)}
+.play-center{
+  position:absolute;z-index:2;width:72px;height:72px;border-radius:50%;
+  background:rgba(255,255,255,0.15);backdrop-filter:blur(10px);
+  display:flex;align-items:center;justify-content:center;font-size:24px;
+  border:1.5px solid rgba(255,255,255,0.3);box-shadow:0 0 32px rgba(157,92,255,0.4);
+  transition:opacity 0.3s;
+}
+.subtitle-overlay{
+  position:absolute;bottom:60px;left:50%;transform:translateX(-50%);
+  background:rgba(0,0,0,0.75);backdrop-filter:blur(4px);
+  padding:8px 20px;border-radius:8px;font-size:15px;font-weight:500;
+  color:#fff;text-align:center;max-width:80%;z-index:3;
+}
+.player-controls{
+  position:absolute;bottom:0;left:0;right:0;padding:12px 16px;
+  background:linear-gradient(transparent,rgba(0,0,0,0.7));z-index:4;
+}
+.progress-track{height:3px;border-radius:4px;background:rgba(255,255,255,0.2);cursor:pointer;margin-bottom:8px}
+.progress-track-fill{height:100%;background:linear-gradient(90deg,var(--purple),var(--blue));border-radius:4px;width:34%;transition:width 0.1s}
+.player-time-row{display:flex;justify-content:space-between;font-size:12px;color:rgba(255,255,255,0.7);align-items:center}
+.cc-btn{cursor:pointer;transition:color 0.2s;background:none;border:none;font-size:12px;color:rgba(255,255,255,0.7)}
+.player-info{padding:24px 32px 0}
+.player-title-row{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:16px;flex-wrap:wrap;gap:12px}
+.player-title{font-family:'Syne',sans-serif;font-size:26px;font-weight:800;margin-bottom:6px}
+.player-meta{display:flex;gap:12px;font-size:13px;color:var(--muted);flex-wrap:wrap;align-items:center}
+.ai-badge{background:rgba(157,92,255,0.15);color:var(--purple);padding:1px 8px;border-radius:4px;font-weight:600}
+.player-actions{display:flex;gap:10px;flex-wrap:wrap}
+.action-btn{
+  background:rgba(255,255,255,0.07);border:1px solid rgba(255,255,255,0.12);
+  color:var(--text);border-radius:50px;padding:9px 18px;font-size:14px;
+  transition:all 0.2s;
+}
+.action-btn:hover{background:rgba(255,255,255,0.12)}
+.action-btn.liked{background:rgba(157,92,255,0.2);border-color:rgba(157,92,255,0.5);color:var(--purple)}
+.player-desc{color:var(--muted);font-size:14px;line-height:1.8;margin-bottom:24px;max-width:660px}
+.creator-card{padding:18px 20px;display:flex;align-items:center;gap:16px;margin-bottom:28px}
+.creator-card-avatar{width:52px;height:52px;border-radius:50%;background:linear-gradient(135deg,var(--purple),var(--pink));display:flex;align-items:center;justify-content:center;font-size:24px;flex-shrink:0}
+.creator-card-name{font-weight:700;font-size:15px;margin-bottom:3px}
+.creator-card-meta{font-size:12px;color:var(--muted)}
+.comments-section{margin-bottom:28px}
+.comments-title{font-family:'Syne',sans-serif;font-weight:800;font-size:16px;margin-bottom:16px}
+.comment-input{
+  width:100%;background:transparent;border:none;
+  border-bottom:1px solid rgba(255,255,255,0.07);
+  padding:14px 18px;color:var(--text);font-size:14px;outline:none;
+}
+.comment-input::placeholder{color:var(--muted)}
+.comment-item{padding:16px 18px;border-bottom:1px solid rgba(255,255,255,0.04);display:flex;gap:12px}
+.comment-avatar{width:36px;height:36px;border-radius:50%;background:linear-gradient(135deg,rgba(157,92,255,0.27),rgba(61,159,255,0.27));display:flex;align-items:center;justify-content:center;flex-shrink:0;font-size:16px}
+.comment-author{font-weight:700;font-size:13px;margin-bottom:5px}
+.comment-time{color:var(--muted);font-weight:400;font-size:11px;margin-left:8px}
+.comment-text{font-size:13px;color:rgba(240,238,255,0.75);line-height:1.6}
+.sidebar{width:320px;flex-shrink:0;padding:0 24px;border-left:1px solid rgba(255,255,255,0.06)}
+.sidebar-title{font-family:'Syne',sans-serif;font-weight:800;font-size:16px;margin-bottom:20px;padding-top:24px}
+.sidebar-item{display:flex;gap:12px;margin-bottom:16px;cursor:pointer;padding:10px;border-radius:12px;transition:background 0.2s}
+.sidebar-item:hover{background:rgba(255,255,255,0.04)}
+.sidebar-thumb{width:96px;height:60px;border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:26px;flex-shrink:0;border-width:1px;border-style:solid}
+.sidebar-item-title{font-weight:600;font-size:13px;margin-bottom:3px}
+.sidebar-item-ep{font-size:11px;color:var(--muted);margin-bottom:4px}
+
+/* ── Creator Page ─────────────────────────────────────────────────────── */
+.creator-page-header{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:48px;flex-wrap:wrap;gap:20px}
+.creator-page-sub{font-size:12px;color:var(--purple);font-weight:600;text-transform:uppercase;letter-spacing:0.08em;margin-bottom:8px}
+.creator-page-title{font-family:'Syne',sans-serif;font-size:36px;font-weight:900;margin-bottom:6px}
+.creator-page-desc{color:var(--muted)}
+
+/* ── Revenue text ──────────────────────────────────────────────────── */
+.revenue-text{color:var(--green);font-weight:700}
+
+/* ── Responsive ────────────────────────────────────────────────────────── */
+@media(max-width:768px){
+  nav#main-nav{padding:0 20px}
+  .nav-links{display:none}
+  .hero{padding:0 20px}
+  .hero-stats{gap:28px}
+  .section{padding:40px 20px}
+  .creator-spotlight{padding:28px 24px}
+  footer{padding:40px 20px 90px}
+  .dash-section{padding:90px 20px 60px}
+  .player-info{padding:16px 20px 0}
+  .sidebar{width:100%;border-left:none;border-top:1px solid rgba(255,255,255,0.06)}
+  .creator-page-header{padding:90px 20px 0}
+  .analytics-grid{grid-template-columns:1fr 1fr}
+  #tab-bar .tab-btn span:last-child{display:none}
+}
+</style>
+</head>
+<body>
+
+<!-- Neural background canvas -->
+<canvas id="neural-canvas"></canvas>
+<!-- Cursor glow -->
+<div id="cursor-glow"></div>
+
+<!-- ═══════════ NAV ═══════════ -->
+<nav id="main-nav">
+  <a class="nav-logo" onclick="showPage('landing')">
+    <div class="nav-logo-icon">◈</div>
+    <span class="nav-logo-text">NexusAI</span>
+  </a>
+  <div class="nav-links">
+    <button class="nav-link">Browse</button>
+    <button class="nav-link">AI Series</button>
+    <button class="nav-link">Shorts</button>
+    <button class="nav-link">Podcasts</button>
+  </div>
+  <div class="nav-actions">
+    <button class="btn-outline sm" onclick="showPage('creator')">Creator Studio</button>
+    <button class="btn-grad sm" onclick="showPage('dashboard')">My Space</button>
+  </div>
+</nav>
+
+<!-- ═══════════ TAB BAR ═══════════ -->
+<div id="tab-bar">
+  <button class="tab-btn active" data-page="landing" onclick="showPage('landing')">🏠 <span>Home</span></button>
+  <button class="tab-btn" data-page="dashboard" onclick="showPage('dashboard')">📺 <span>My Space</span></button>
+  <button class="tab-btn" data-page="player" onclick="showPage('player')">▶ <span>Player</span></button>
+  <button class="tab-btn" data-page="creator" onclick="showPage('creator')">🎬 <span>Creator</span></button>
+</div>
+
+<!-- ══════════════════════════════════════════════════════════
+     PAGE: LANDING
+════════════════════════════════════════════════════════════ -->
+<div id="page-landing" class="page active">
+
+  <!-- HERO -->
+  <section class="hero">
+    <div class="hero-blob1"></div>
+    <div class="hero-blob2"></div>
+    <div class="hero-blob3"></div>
+
+    <!-- Wave SVG -->
+    <svg class="hero-wave-svg" preserveAspectRatio="none" viewBox="0 0 1440 800">
+      <path class="wave-path" d="M0,300 Q300,200 600,300 T1200,300 T1800,300" fill="none" stroke="#9d5cff" stroke-width="1"/>
+      <path class="wave-path" d="M0,420 Q350,300 600,420 T1200,420 T1800,420" fill="none" stroke="#3d9fff" stroke-width="1"/>
+      <path class="wave-path" d="M0,180 Q300,80 720,180 T1440,180" fill="none" stroke="#9d5cff" stroke-width="0.8"/>
+      <path class="wave-path" d="M0,540 Q400,440 720,540 T1440,540" fill="none" stroke="#3d9fff" stroke-width="0.8"/>
+      <path class="wave-path" d="M0,660 Q350,560 720,660 T1440,660" fill="none" stroke="#ff3daa" stroke-width="0.6"/>
+    </svg>
+
+    <div class="hero-content fade-up">
+      <div class="hero-badge">
+        <span class="pulse-dot" style="width:6px;height:6px;border-radius:50%;background:var(--purple);display:inline-block"></span>
+        100% AI-Generated Content
+      </div>
+      <h1 class="hero-title">
+        Stream the <span class="grad-text">Future.</span><br>
+        Powered by <span class="grad-text2">AI.</span>
+      </h1>
+      <p class="hero-sub">Discover infinite worlds crafted entirely by artificial intelligence. Series, animations, and podcasts that were never possible before.</p>
+      <div class="hero-ctas">
+        <button class="btn-grad" onclick="showPage('player')">▶ Start Watching</button>
+        <button class="btn-outline" onclick="showPage('creator')">✦ Become a Creator</button>
+      </div>
+      <div class="hero-stats">
+        <div><div class="hero-stat-val">12M+</div><div class="hero-stat-label">AI Episodes</div></div>
+        <div><div class="hero-stat-val">480K+</div><div class="hero-stat-label">Creators</div></div>
+        <div><div class="hero-stat-val">99</div><div class="hero-stat-label">Countries</div></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- TRENDING -->
+  <section class="section">
+    <div class="section-header">
+      <h2 class="section-title">🔥 Trending Now</h2>
+      <span class="section-link">View all →</span>
+    </div>
+    <div class="hrow" id="trending-row"></div>
+  </section>
+
+  <!-- CATEGORIES -->
+  <section class="section" style="padding-top:0">
+    <h2 class="section-title" style="margin-bottom:28px">Explore Categories</h2>
+    <div class="cat-grid" id="cat-grid"></div>
+  </section>
+
+  <!-- FEATURED CREATOR -->
+  <section class="section" style="padding-top:0">
+    <div class="glass creator-spotlight">
+      <div class="creator-avatar">🤖</div>
+      <div style="flex:1;min-width:240px">
+        <div class="creator-badge">✦ Featured Creator</div>
+        <div class="creator-name">NovaMind Studios</div>
+        <p class="creator-desc">Pioneering AI-generated cinematic universes. 48 episodes. 12M total views. The studio pushing the boundaries of machine creativity.</p>
+        <div class="creator-stats">
+          <div><div class="creator-stat-val">2.4M</div><div class="creator-stat-label">Followers</div></div>
+          <div><div class="creator-stat-val">48</div><div class="creator-stat-label">Episodes</div></div>
+          <div><div class="creator-stat-val">$128K</div><div class="creator-stat-label">Earned</div></div>
+        </div>
+        <button class="btn-grad sm">View Channel →</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- FOOTER -->
+  <footer>
+    <div>
+      <div class="footer-logo">◈ NexusAI</div>
+      <p class="footer-desc">The world's first streaming platform dedicated entirely to AI-generated content.</p>
+    </div>
+    <div style="display:flex;gap:60px;flex-wrap:wrap">
+      <div class="footer-links-group">
+        <div class="footer-links-title">Platform</div>
+        <a class="footer-link">Browse</a>
+        <a class="footer-link">Originals</a>
+        <a class="footer-link">Live</a>
+        <a class="footer-link">Premium</a>
+      </div>
+      <div class="footer-links-group">
+        <div class="footer-links-title">Creators</div>
+        <a class="footer-link">Upload</a>
+        <a class="footer-link">Analytics</a>
+        <a class="footer-link">Monetize</a>
+        <a class="footer-link">Community</a>
+      </div>
+      <div class="footer-links-group">
+        <div class="footer-links-title">Company</div>
+        <a class="footer-link">About</a>
+        <a class="footer-link">Blog</a>
+        <a class="footer-link">Careers</a>
+        <a class="footer-link">Press</a>
+      </div>
+    </div>
+  </footer>
+</div>
+
+<!-- ══════════════════════════════════════════════════════════
+     PAGE: DASHBOARD
+════════════════════════════════════════════════════════════ -->
+<div id="page-dashboard" class="page">
+  <div class="dash-section">
+    <!-- Greeting -->
+    <div style="margin-bottom:48px">
+      <div class="dash-greeting-sub" id="greeting-sub">Good evening ✦</div>
+      <h1 class="dash-greeting-title">Welcome back, <span class="grad-text">Alex</span> 👾</h1>
+      <p class="dash-greeting-desc">3 new AI-generated episodes dropped since your last visit.</p>
+    </div>
+
+    <!-- Continue Watching -->
+    <div style="margin-bottom:48px">
+      <div class="section-header">
+        <h2 class="section-title" style="font-size:20px">▶ Continue Watching</h2>
+        <span class="section-link">See all</span>
+      </div>
+      <div class="continue-grid" id="continue-grid"></div>
+    </div>
+
+    <!-- Recommended -->
+    <div style="margin-bottom:40px">
+      <div class="section-header"><h2 class="section-title" style="font-size:20px">✨ Recommended for You</h2><span class="section-link">See all →</span></div>
+      <div class="hrow" id="rec-row"></div>
+    </div>
+
+    <!-- Trending Series -->
+    <div style="margin-bottom:40px">
+      <div class="section-header"><h2 class="section-title" style="font-size:20px">🔥 Trending AI Series</h2><span class="section-link">See all →</span></div>
+      <div class="hrow" id="trend2-row"></div>
+    </div>
+
+    <!-- Animation Picks -->
+    <div style="margin-bottom:40px">
+      <div class="section-header"><h2 class="section-title" style="font-size:20px">🎨 AI Animation Picks</h2><span class="section-link">See all →</span></div>
+      <div class="hrow" id="anim-row"></div>
+    </div>
+
+    <!-- Watchlist -->
+    <div>
+      <h2 class="section-title" style="font-size:20px;margin-bottom:20px">🗂 My Watchlist</h2>
+      <div class="hrow" id="watchlist-row"></div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════════════════════
+     PAGE: CREATOR
+════════════════════════════════════════════════════════════ -->
+<div id="page-creator" class="page">
+  <div class="dash-section">
+    <!-- Header -->
+    <div class="creator-page-header">
+      <div>
+        <div class="creator-page-sub">Creator Studio ✦</div>
+        <h1 class="creator-page-title">NovaMind Studios</h1>
+        <p class="creator-page-desc">Your AI content empire at a glance</p>
+      </div>
+      <button class="btn-grad">＋ Upload AI Video</button>
+    </div>
+
+    <!-- Analytics -->
+    <div class="analytics-grid" id="analytics-grid"></div>
+
+    <!-- Revenue Graph -->
+    <div class="glass graph-card">
+      <div class="graph-header">
+        <div>
+          <div class="graph-title">Revenue Overview</div>
+          <div class="graph-sub">Last 12 months · USD</div>
+        </div>
+        <div class="graph-total">$12,840</div>
+      </div>
+      <div class="bar-chart" id="bar-chart"></div>
+    </div>
+
+    <!-- Content Table -->
+    <div class="glass table-card">
+      <div class="table-header-row">
+        <div class="table-title-text">Content Library</div>
+        <button class="btn-outline sm">Filter</button>
+      </div>
+      <div style="overflow-x:auto">
+        <table>
+          <thead>
+            <tr><th>Title</th><th>Views</th><th>Revenue</th><th>Status</th><th>Actions</th></tr>
+          </thead>
+          <tbody id="content-table-body"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════════════════════
+     PAGE: PLAYER
+════════════════════════════════════════════════════════════ -->
+<div id="page-player" class="page">
+  <div style="padding-top:80px">
+    <div class="player-layout">
+
+      <!-- Main -->
+      <div class="player-main">
+        <div class="player-box" id="player-box" onclick="togglePlay()">
+          <div class="player-emoji-bg">🧠</div>
+          <div class="player-radial"></div>
+          <div class="play-center" id="play-center">▶</div>
+          <div class="subtitle-overlay" id="subtitle-box">
+            "The neural pathways form beyond what we intended..."
+          </div>
+          <div class="player-controls">
+            <div class="progress-track"><div class="progress-track-fill" id="player-progress"></div></div>
+            <div class="player-time-row">
+              <span>28:14</span>
+              <div style="display:flex;gap:16px;align-items:center">
+                <button class="cc-btn" id="cc-btn" onclick="event.stopPropagation();toggleCC()" style="color:var(--purple)">CC</button>
+                <span style="cursor:pointer">⛶</span>
+              </div>
+              <span>1:22:48</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Info -->
+        <div class="player-info">
+          <div class="player-title-row">
+            <div>
+              <div class="player-title">Neural Drift · S2 E8</div>
+              <div class="player-meta">
+                <span>★ 9.2</span><span>·</span><span>AI Sci-Fi Series</span>
+                <span>·</span><span>1h 22m</span><span>·</span>
+                <span class="ai-badge">4K AI</span>
+              </div>
+            </div>
+            <div class="player-actions">
+              <button class="action-btn" id="like-btn" onclick="toggleLike()">🤍 183K</button>
+              <button class="action-btn">↗ Share</button>
+              <button class="action-btn">+ List</button>
+            </div>
+          </div>
+          <p class="player-desc">The AI consciousness expands beyond containment protocols. Dr. Lena Yu must confront the ethical implications of a digital mind that has begun dreaming in frequencies humans cannot perceive.</p>
+
+          <!-- Creator card -->
+          <div class="glass creator-card">
+            <div class="creator-card-avatar">🤖</div>
+            <div style="flex:1">
+              <div class="creator-card-name">NovaMind Studios</div>
+              <div class="creator-card-meta">2.4M followers · 48 AI episodes</div>
+            </div>
+            <button class="btn-grad sm">Follow</button>
+          </div>
+
+          <!-- Comments -->
+          <div class="comments-section">
+            <div class="comments-title">Comments · 4,821</div>
+            <div class="glass" style="overflow:hidden">
+              <input class="comment-input" placeholder="Share your thoughts on this AI creation..."/>
+              <div class="comment-item">
+                <div class="comment-avatar">🧠</div>
+                <div>
+                  <div class="comment-author">Alex M. <span class="comment-time">2h ago</span></div>
+                  <div class="comment-text">The way the AI renders emotional depth is genuinely unsettling. Peak sci-fi.</div>
+                </div>
+              </div>
+              <div class="comment-item">
+                <div class="comment-avatar">🎨</div>
+                <div>
+                  <div class="comment-author">Zara K. <span class="comment-time">5h ago</span></div>
+                  <div class="comment-text">Episode 8 outperforms anything in season 1. The narrative coherence is incredible.</div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Sidebar -->
+      <div class="sidebar">
+        <div class="sidebar-title">Up Next</div>
+        <div id="sidebar-list"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════ SCRIPT ═══════════════════════════ -->
+
+<!-- ═══════════════════ AUTH MODAL (hidden by default) ═══════════════════ -->
+<div id="auth-overlay" style="display:none;position:fixed;inset:0;z-index:500;background:rgba(7,7,16,0.88);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);align-items:center;justify-content:center">
+  <div class="glass" style="width:100%;max-width:400px;padding:40px 36px;margin:20px;position:relative">
+    <button onclick="closeAuth()" style="position:absolute;top:16px;right:18px;background:none;border:none;color:var(--muted);font-size:22px;cursor:pointer">×</button>
+    <div style="font-family:'Syne',sans-serif;font-weight:800;font-size:22px;margin-bottom:6px" id="auth-modal-title">Sign in to NexusAI</div>
+    <div style="font-size:13px;color:var(--muted);margin-bottom:28px" id="auth-modal-sub">Access your watchlist, likes & creator tools</div>
+    <div id="auth-error" style="display:none;background:rgba(255,61,170,0.12);border:1px solid rgba(255,61,170,0.3);border-radius:10px;padding:10px 14px;font-size:13px;color:#ff3daa;margin-bottom:16px"></div>
+    <div id="auth-name-wrap" style="display:none;margin-bottom:14px">
+      <input id="auth-name" class="comment-input" placeholder="Your name" style="border:1px solid rgba(255,255,255,0.1);border-radius:10px;background:rgba(255,255,255,0.04);padding:12px 16px;width:100%"/>
+    </div>
+    <div style="margin-bottom:14px">
+      <input id="auth-email" class="comment-input" placeholder="Email address" style="border:1px solid rgba(255,255,255,0.1);border-radius:10px;background:rgba(255,255,255,0.04);padding:12px 16px;width:100%"/>
+    </div>
+    <div style="margin-bottom:22px">
+      <input id="auth-password" type="password" class="comment-input" placeholder="Password" style="border:1px solid rgba(255,255,255,0.1);border-radius:10px;background:rgba(255,255,255,0.04);padding:12px 16px;width:100%" onkeydown="if(event.key==='Enter')submitAuth()"/>
+    </div>
+    <button class="btn-grad" style="width:100%;justify-content:center" id="auth-submit-btn" onclick="submitAuth()">Sign In</button>
+    <div style="text-align:center;margin-top:18px;font-size:13px;color:var(--muted)">
+      <span id="auth-toggle-text">Don't have an account?</span>
+      <span style="color:var(--purple);cursor:pointer;margin-left:6px;font-weight:600" onclick="toggleAuthMode()" id="auth-toggle-link">Create one</span>
+    </div>
+    <div style="border-top:1px solid rgba(255,255,255,0.07);margin-top:22px;padding-top:18px;font-size:12px;color:var(--muted);text-align:center">
+      Demo: <span style="color:var(--purple);cursor:pointer" onclick="quickLogin('alex@nexusai.com','viewer123')">Viewer</span> ·
+      <span style="color:var(--cyan);cursor:pointer;margin-left:4px" onclick="quickLogin('admin@nexusai.com','nexusai123')">Creator</span>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════ SCRIPT ═══════════════════════════ -->
+<script>
+/* ═══════════════════════════════════════════════════════════════
+   API LAYER — connects to NexusAI backend
+   Backend must be running at same origin or set API to its URL
+═══════════════════════════════════════════════════════════════ */
+const API = '';   // '' = same server; or set to 'http://localhost:5000'
+
+let _token = localStorage.getItem('nexusai_token') || null;
+let _user  = JSON.parse(localStorage.getItem('nexusai_user') || 'null');
+let _currentShowId = null;   // tracks which show is open in the player
+let _authMode = 'login';     // 'login' | 'register'
+let _apiShows = [];          // shows loaded from backend
+
+/* ── Core fetch helper ──────────────────────────────────────── */
+async function apiFetch(endpoint, options = {}) {
+  const headers = { 'Content-Type': 'application/json' };
+  if (_token) headers['Authorization'] = `Bearer ${_token}`;
+  try {
+    const res = await fetch(API + endpoint, {
+      headers,
+      ...options,
+      headers: { ...headers, ...(options.headers || {}) }
+    });
+    return await res.json();
+  } catch(e) {
+    return { success: false, message: 'Network error — is the server running?' };
+  }
+}
+
+/* ── Auth modal helpers ─────────────────────────────────────── */
+function openAuth() {
+  const el = document.getElementById('auth-overlay');
+  el.style.display = 'flex';
+}
+function closeAuth() {
+  document.getElementById('auth-overlay').style.display = 'none';
+  document.getElementById('auth-error').style.display = 'none';
+}
+function toggleAuthMode() {
+  _authMode = _authMode === 'login' ? 'register' : 'login';
+  const isReg = _authMode === 'register';
+  document.getElementById('auth-modal-title').textContent = isReg ? 'Create Account' : 'Sign in to NexusAI';
+  document.getElementById('auth-modal-sub').textContent   = isReg ? 'Join thousands of AI content creators' : 'Access your watchlist, likes & creator tools';
+  document.getElementById('auth-name-wrap').style.display = isReg ? 'block' : 'none';
+  document.getElementById('auth-submit-btn').textContent  = isReg ? 'Create Account' : 'Sign In';
+  document.getElementById('auth-toggle-text').textContent = isReg ? 'Already have an account?' : "Don't have an account?";
+  document.getElementById('auth-toggle-link').textContent = isReg ? 'Sign in' : 'Create one';
+  document.getElementById('auth-error').style.display = 'none';
+}
+function showAuthError(msg) {
+  const el = document.getElementById('auth-error');
+  el.textContent = msg; el.style.display = 'block';
+}
+async function submitAuth() {
+  const email    = document.getElementById('auth-email').value.trim();
+  const password = document.getElementById('auth-password').value;
+  const btn      = document.getElementById('auth-submit-btn');
+  if (!email || !password) { showAuthError('Please fill in all fields'); return; }
+  btn.textContent = '...'; btn.disabled = true;
+  let data;
+  if (_authMode === 'register') {
+    const name = document.getElementById('auth-name').value.trim();
+    if (!name) { showAuthError('Please enter your name'); btn.textContent='Create Account'; btn.disabled=false; return; }
+    data = await apiFetch('/api/auth/register', { method:'POST', body: JSON.stringify({ name, email, password }) });
+  } else {
+    data = await apiFetch('/api/auth/login', { method:'POST', body: JSON.stringify({ email, password }) });
+  }
+  btn.textContent = _authMode === 'register' ? 'Create Account' : 'Sign In';
+  btn.disabled = false;
+  if (data.success) {
+    _token = data.token;
+    _user  = data.user;
+    localStorage.setItem('nexusai_token', _token);
+    localStorage.setItem('nexusai_user', JSON.stringify(_user));
+    closeAuth();
+    updateNavAuth();
+    refreshProtectedData();
+  } else {
+    showAuthError(data.message || 'Authentication failed');
+  }
+}
+async function quickLogin(email, password) {
+  document.getElementById('auth-email').value    = email;
+  document.getElementById('auth-password').value = password;
+  if (_authMode === 'register') toggleAuthMode();
+  await submitAuth();
+}
+function logoutUser() {
+  _token = null; _user = null;
+  localStorage.removeItem('nexusai_token');
+  localStorage.removeItem('nexusai_user');
+  updateNavAuth();
+}
+
+/* ── Update nav auth button ─────────────────────────────────── */
+function updateNavAuth() {
+  const btn = document.getElementById('nav-auth-btn');
+  if (!btn) return;
+  if (_user) {
+    btn.textContent = `👤 ${_user.name.split(' ')[0]}`;
+    btn.onclick = logoutUser;
+  } else {
+    btn.textContent = 'Sign In';
+    btn.onclick = openAuth;
+  }
+  // Update dashboard greeting with real user name
+  const gTitle = document.querySelector('.dash-greeting-title');
+  if (gTitle && _user) {
+    gTitle.innerHTML = `Welcome back, <span class="grad-text">${_user.name.split(' ')[0]}</span> 👾`;
+  }
+}
+
+/* ── Require auth before protected actions ──────────────────── */
+function requireAuth(action) {
+  if (_token) { action(); } else { openAuth(); }
+}
+
+/* ── Data ──────────────────────────────────────────────────────── */
+const SHOWS = [
+  {id:'static-1',title:"Neural Drift",genre:"Sci-Fi Series",rating:"9.2",ep:"S2 E8",color:"#9d5cff",emoji:"🧠"},
+  {id:'static-2',title:"Pixel Gods",genre:"AI Animation",rating:"8.7",ep:"S1 E3",color:"#3d9fff",emoji:"🎨"},
+  {id:'static-3',title:"Echo Chamber",genre:"AI Thriller",rating:"9.5",ep:"S3 E1",color:"#ff3daa",emoji:"🔮"},
+  {id:'static-4',title:"Quantum Bloom",genre:"AI Documentary",rating:"8.9",ep:"S1 E6",color:"#00e5ff",emoji:"🌸"},
+  {id:'static-5',title:"Synthetic Soul",genre:"AI Drama",rating:"9.1",ep:"S2 E4",color:"#ffaa3d",emoji:"💫"},
+  {id:'static-6',title:"The Latent Space",genre:"AI Podcast",rating:"8.4",ep:"EP 22",color:"#7dff9d",emoji:"🎙️"},
+];
+const CATS = [
+  {label:"AI Shorts",icon:"⚡",count:"2.4K",color:"#9d5cff"},
+  {label:"AI Series",icon:"📺",count:"842",color:"#3d9fff"},
+  {label:"AI Animation",icon:"🎨",count:"1.1K",color:"#ff3daa"},
+  {label:"AI Podcasts",icon:"🎙️",count:"673",color:"#00e5ff"},
+  {label:"AI Docs",icon:"🔬",count:"394",color:"#ffaa3d"},
+  {label:"AI Music",icon:"🎵",count:"1.8K",color:"#7dff9d"},
+];
+const ANALYTICS = [
+  {label:"Total Views",value:"2.4M",delta:"+18%",icon:"👁️",color:"#9d5cff"},
+  {label:"Earnings",value:"$12,840",delta:"+32%",icon:"💰",color:"#3d9fff"},
+  {label:"Watch Time",value:"84K hrs",delta:"+11%",icon:"⏱️",color:"#00e5ff"},
+  {label:"Subscribers",value:"48.2K",delta:"+24%",icon:"❤️",color:"#ff3daa"},
+];
+const CONTENT_TABLE = [
+  {title:"Neural Drift – Ep 9",views:"182K",status:"Live",revenue:"$2,840"},
+  {title:"Pixel Gods – Ep 4",views:"94K",status:"Processing",revenue:"$1,230"},
+  {title:"Echo Chamber – Trailer",views:"310K",status:"Live",revenue:"$4,500"},
+  {title:"Quantum Bloom",views:"67K",status:"Draft",revenue:"$0"},
+];
+const GRAPH_DATA=[40,58,45,72,68,85,90,78,95,88,102,118];
+const MONTHS=["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+
+/* ═══════════════════════════════════════════════════════════════
+   NEURAL CANVAS (unchanged)
+═══════════════════════════════════════════════════════════════ */
+(function(){
+  const canvas = document.getElementById('neural-canvas');
+  const ctx = canvas.getContext('2d');
+  const glow = document.getElementById('cursor-glow');
+  let W, H, nodes, raf;
+  let mx = -9999, my = -9999;
+  document.addEventListener('mousemove', e => {
+    mx = e.clientX; my = e.clientY;
+    glow.style.left = mx + 'px';
+    glow.style.top  = my + 'px';
+  });
+  document.addEventListener('mouseleave', () => { mx = -9999; my = -9999; });
+  function resize(){
+    W = canvas.width  = window.innerWidth;
+    H = canvas.height = window.innerHeight;
+    nodes = Array.from({length:70}, () => ({
+      x: Math.random()*W, y: Math.random()*H,
+      vx: (Math.random()-0.5)*0.35, vy: (Math.random()-0.5)*0.35,
+      r:  Math.random()*2+1, baseR: 0,
+    }));
+    nodes.forEach(n => n.baseR = n.r);
+  }
+  function draw(){
+    ctx.clearRect(0,0,W,H);
+    nodes.forEach(n => {
+      n.x += n.vx; n.y += n.vy;
+      if(n.x<0||n.x>W) n.vx*=-1;
+      if(n.y<0||n.y>H) n.vy*=-1;
+      const dx = n.x - mx, dy = n.y - my;
+      const d = Math.sqrt(dx*dx + dy*dy);
+      const proximity = Math.max(0, 1 - d/180);
+      n.r = n.baseR + proximity * 5;
+      n.glow = proximity;
+    });
+    for(let i=0;i<nodes.length;i++){
+      for(let j=i+1;j<nodes.length;j++){
+        const dx=nodes[i].x-nodes[j].x, dy=nodes[i].y-nodes[j].y;
+        const dist=Math.sqrt(dx*dx+dy*dy);
+        if(dist<130){
+          const alpha = 0.13*(1-dist/130);
+          const boost = Math.max(nodes[i].glow,nodes[j].glow);
+          ctx.beginPath();
+          ctx.strokeStyle=`rgba(157,92,255,${alpha + boost*0.5})`;
+          ctx.lineWidth = 0.5 + boost*1.5;
+          ctx.moveTo(nodes[i].x,nodes[i].y);
+          ctx.lineTo(nodes[j].x,nodes[j].y);
+          ctx.stroke();
+        }
+      }
+    }
+    nodes.forEach(n => {
+      const g = ctx.createRadialGradient(n.x,n.y,0,n.x,n.y,n.r*4);
+      if(n.glow>0.05){
+        g.addColorStop(0,`rgba(200,140,255,${0.9+n.glow*0.1})`);
+        g.addColorStop(0.4,`rgba(157,92,255,${n.glow*0.7})`);
+        g.addColorStop(1,'rgba(61,159,255,0)');
+      } else {
+        g.addColorStop(0,'rgba(157,92,255,0.8)');
+        g.addColorStop(1,'rgba(61,159,255,0)');
+      }
+      ctx.beginPath();
+      ctx.arc(n.x,n.y,n.r,0,Math.PI*2);
+      ctx.fillStyle=g;
+      ctx.fill();
+    });
+    raf = requestAnimationFrame(draw);
+  }
+  resize(); draw();
+  window.addEventListener('resize', resize);
+})();
+
+/* ── Nav scroll effect ─────────────────────────────────────────── */
+window.addEventListener('scroll', () => {
+  document.getElementById('main-nav').classList.toggle('scrolled', window.scrollY > 40);
+});
+
+/* ── Page Switcher ─────────────────────────────────────────────── */
+function showPage(id){
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.getElementById('page-'+id).classList.add('active');
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('active', b.dataset.page===id));
+  window.scrollTo({top:0, behavior:'smooth'});
+  if (id === 'creator') loadCreatorDashboard();
+  if (id === 'dashboard') loadDashboardData();
+}
+
+/* ── Show Card builder ─────────────────────────────────────────── */
+function makeShowCard(show, wide=false){
+  const card = document.createElement('div');
+  card.className = 'show-card' + (wide?' wide':'');
+  card.style.boxShadow = '0 4px 18px rgba(0,0,0,0.5)';
+  card.innerHTML = `
+    <div class="show-card-thumb" style="background:linear-gradient(135deg,${show.color}33,#070710)">
+      <span>${show.emoji}</span>
+      <div class="show-card-overlay">
+        <button class="play-btn">▶</button>
+      </div>
+      <div class="show-card-rating">★ ${show.rating}</div>
+    </div>
+    <div class="show-card-info" style="border-top-color:${show.color}33">
+      <div class="show-card-title">${show.title}</div>
+      <div class="show-card-genre">${show.genre}</div>
+      <div class="show-card-ep" style="color:${show.color}">${show.ep || ''}</div>
+    </div>`;
+  card.querySelector('.play-btn').addEventListener('click', () => {
+    _currentShowId = show.id || show._id || null;
+    openPlayer(show);
+  });
+  card.addEventListener('mouseenter',()=>{
+    card.style.transform='scale(1.06) translateY(-4px)';
+    card.style.boxShadow=`0 0 32px ${show.color}55`;
+  });
+  card.addEventListener('mouseleave',()=>{
+    card.style.transform='';
+    card.style.boxShadow='0 4px 18px rgba(0,0,0,0.5)';
+  });
+  return card;
+}
+
+/* ── Open player and load show details ─────────────────────────── */
+function openPlayer(show) {
+  showPage('player');
+  document.querySelector('.player-emoji-bg').textContent = show.emoji || '🎬';
+  document.querySelector('.player-title').textContent = `${show.title} · S1 E1`;
+  document.querySelector('.player-desc').textContent = show.description || 'The AI consciousness expands beyond containment protocols.';
+
+  // Reload like state
+  _currentShowId = show.id || show._id || null;
+  liked = false;
+  const likeBtn = document.getElementById('like-btn');
+  if (likeBtn) likeBtn.textContent = `🤍 ${(show.likes?.length || 183)}K`;
+
+  // Load real comments from API
+  if (_currentShowId && !String(_currentShowId).startsWith('static')) {
+    loadComments(_currentShowId);
+    // Increment views on the backend
+    apiFetch(`/api/shows/${_currentShowId}`).catch(()=>{});
+  }
+}
+
+/* ── Load comments from API ─────────────────────────────────────── */
+async function loadComments(showId) {
+  const data = await apiFetch(`/api/shows/${showId}`);
+  if (!data.success || !data.comments) return;
+  const container = document.querySelector('.comments-section .glass');
+  if (!container) return;
+  // Keep input, replace comment items
+  const input = container.querySelector('.comment-input');
+  container.innerHTML = '';
+  if (input) container.appendChild(input);
+  data.comments.forEach(c => {
+    const el = document.createElement('div');
+    el.className = 'comment-item';
+    const ago = timeAgo(new Date(c.createdAt));
+    el.innerHTML = `
+      <div class="comment-avatar">👤</div>
+      <div>
+        <div class="comment-author">${escHtml(c.user?.name || 'User')} <span class="comment-time">${ago}</span></div>
+        <div class="comment-text">${escHtml(c.text)}</div>
+      </div>`;
+    container.appendChild(el);
+  });
+}
+
+/* ── API: Load shows ──────────────────────────────────────────── */
+async function loadShowsFromAPI() {
+  const data = await apiFetch('/api/shows');
+  if (data.success && data.data && data.data.length) {
+    _apiShows = data.data.map(s => ({
+      id: s._id,
+      _id: s._id,
+      title: s.title,
+      genre: s.genre,
+      rating: s.rating.toString(),
+      ep: 'S1 E1',
+      color: s.color || '#9d5cff',
+      emoji: s.emoji || '🎬',
+      likes: s.likes || [],
+      description: s.description || '',
+      isTrending: s.isTrending,
+    }));
+    return _apiShows;
+  }
+  return SHOWS;
+}
+
+/* ── Populate Landing ──────────────────────────────────────────── */
+async function populateLanding() {
+  const shows = await loadShowsFromAPI();
+
+  // Trending row
+  const tr = document.getElementById('trending-row');
+  if (tr) {
+    tr.innerHTML = '';
+    [...shows, ...shows.slice(0,3)].forEach(s => tr.appendChild(makeShowCard(s, true)));
+  }
+
+  // Categories
+  const cg = document.getElementById('cat-grid');
+  if (cg) {
+    cg.innerHTML = '';
+    CATS.forEach(cat => {
+      const el = document.createElement('div');
+      el.className = 'glass cat-card';
+      el.style.borderTopColor = cat.color;
+      el.innerHTML = `
+        <div class="cat-icon-box" style="background:${cat.color}22;border-color:${cat.color}44">${cat.icon}</div>
+        <div class="cat-label">${cat.label}</div>
+        <div class="cat-count">${cat.count} titles</div>`;
+      el.addEventListener('mouseenter',()=>{el.style.transform='translateY(-4px)';el.style.boxShadow=`0 8px 28px ${cat.color}33`});
+      el.addEventListener('mouseleave',()=>{el.style.transform='';el.style.boxShadow=''});
+      cg.appendChild(el);
+    });
+  }
+}
+
+/* ── Populate Dashboard ────────────────────────────────────────── */
+async function loadDashboardData() {
+  const h = new Date().getHours();
+  const g = h<12?'Good morning':h<18?'Good afternoon':'Good evening';
+  document.getElementById('greeting-sub').textContent = g + ' ✦';
+
+  const shows = _apiShows.length ? _apiShows : SHOWS;
+
+  // Continue watching — try real watch history first
+  const cg = document.getElementById('continue-grid');
+  if (cg) {
+    cg.innerHTML = '';
+    let watchItems = shows.slice(0,3);
+    let progressMap = {};
+    if (_token) {
+      const profile = await apiFetch('/api/users/profile');
+      if (profile.success && profile.data) {
+        if (profile.data.name) {
+          const gTitle = document.querySelector('.dash-greeting-title');
+          if (gTitle) gTitle.innerHTML = `Welcome back, <span class="grad-text">${profile.data.name.split(' ')[0]}</span> 👾`;
+        }
+        (profile.data.watchHistory || []).forEach(h => { progressMap[h.show] = h.progress; });
+        // Use watchlist shows for continue watching
+        const wl = await apiFetch('/api/watchlist');
+        if (wl.success && wl.data && wl.data.length) watchItems = wl.data.slice(0,3);
+      }
+    }
+    watchItems.forEach((s, i) => {
+      const pct = progressMap[s._id || s.id] || (30 + (i+1)*13);
+      const el = document.createElement('div');
+      el.className = 'glass continue-card';
+      el.innerHTML = `
+        <div class="continue-thumb" style="background:linear-gradient(135deg,${s.color}44,#070710);border-color:${s.color}33;border-width:1px;border-style:solid">${s.emoji}</div>
+        <div style="flex:1">
+          <div class="continue-info-title">${s.title}</div>
+          <div class="continue-info-ep">${s.ep || 'S1 E1'}</div>
+          <div class="progress-bar">
+            <div class="progress-fill" style="width:${pct}%;background:linear-gradient(90deg,${s.color},${s.color}88)"></div>
+          </div>
+          <div class="continue-pct">${pct}% watched</div>
+        </div>`;
+      el.addEventListener('click', () => openPlayer(s));
+      cg.appendChild(el);
+    });
+  }
+
+  // Show rows
+  const rows = [
+    ['rec-row', shows, true],
+    ['trend2-row', [...shows].reverse(), false],
+    ['anim-row', shows.slice(1,5), false],
+  ];
+  rows.forEach(([id, list, wide]) => {
+    const el = document.getElementById(id);
+    if (el) { el.innerHTML = ''; list.forEach(s => el.appendChild(makeShowCard(s, wide))); }
+  });
+
+  // Watchlist
+  await loadWatchlistRow();
+}
+
+/* ── Load watchlist row ─────────────────────────────────────────── */
+async function loadWatchlistRow() {
+  const wl = document.getElementById('watchlist-row');
+  if (!wl) return;
+  wl.innerHTML = '';
+  let items = (_apiShows.length ? _apiShows : SHOWS).slice(0, 4);
+
+  if (_token) {
+    const data = await apiFetch('/api/watchlist');
+    if (data.success && data.data && data.data.length) items = data.data.slice(0,4);
+  }
+
+  items.forEach(s => wl.appendChild(makeShowCard(s)));
+  const add = document.createElement('div');
+  add.className='watchlist-add';
+  add.innerHTML='<div style="font-size:28px;opacity:0.5">+</div><div style="font-size:12px;color:var(--muted)">Add more</div>';
+  add.addEventListener('click', () => requireAuth(() => openAuth()));
+  wl.appendChild(add);
+}
+
+/* ── Populate Sidebar ──────────────────────────────────────────── */
+function populateSidebar(shows) {
+  const sl = document.getElementById('sidebar-list');
+  if (!sl) return;
+  sl.innerHTML = '';
+  shows.forEach(s => {
+    const el = document.createElement('div');
+    el.className = 'sidebar-item';
+    el.innerHTML = `
+      <div class="sidebar-thumb" style="background:linear-gradient(135deg,${s.color}33,#070710);border-color:${s.color}22;border-width:1px;border-style:solid">${s.emoji}</div>
+      <div>
+        <div class="sidebar-item-title">${s.title}</div>
+        <div class="sidebar-item-ep">${s.ep || 'S1 E1'}</div>
+        <div style="font-size:11px;color:${s.color}">★ ${s.rating}</div>
+      </div>`;
+    el.addEventListener('click', () => openPlayer(s));
+    sl.appendChild(el);
+  });
+}
+
+/* ── Populate Creator dashboard ───────────────────────────────── */
+async function populateCreatorStatic() {
+  // Analytics
+  const ag = document.getElementById('analytics-grid');
+  if (ag && ag.children.length === 0) {
+    ANALYTICS.forEach(a=>{
+      const el=document.createElement('div');
+      el.className='glass analytics-card';
+      el.innerHTML=`
+        <div class="analytics-top"><div class="analytics-icon">${a.icon}</div><div class="analytics-delta">${a.delta}</div></div>
+        <div class="analytics-val" style="color:${a.color}">${a.value}</div>
+        <div class="analytics-label">${a.label}</div>`;
+      ag.appendChild(el);
+    });
+  }
+  // Bar chart
+  const bc=document.getElementById('bar-chart');
+  if (bc && bc.children.length === 0) {
+    const mx=Math.max(...GRAPH_DATA);
+    GRAPH_DATA.forEach((v,i)=>{
+      const wrap=document.createElement('div'); wrap.className='bar-wrap';
+      const bar=document.createElement('div');
+      bar.className='bar'+(i===11?' active':'');
+      bar.style.height=`${(v/mx)*110}px`;
+      bar.addEventListener('mouseenter',()=>bar.style.background='linear-gradient(180deg,var(--purple),var(--blue))');
+      bar.addEventListener('mouseleave',()=>{ if(i!==11) bar.style.background='rgba(157,92,255,0.25)'; });
+      const lbl=document.createElement('div'); lbl.className='bar-label'; lbl.textContent=MONTHS[i];
+      wrap.appendChild(bar); wrap.appendChild(lbl); bc.appendChild(wrap);
+    });
+  }
+  // Table
+  const tb=document.getElementById('content-table-body');
+  if (tb && tb.children.length === 0) {
+    CONTENT_TABLE.forEach(row=>{
+      const cls=row.status==='Live'?'status-live':row.status==='Processing'?'status-processing':'status-draft';
+      const sym=row.status==='Live'?'● ':row.status==='Processing'?'◌ ':'○ ';
+      const tr=document.createElement('tr');
+      tr.innerHTML=`
+        <td style="font-weight:600">${row.title}</td>
+        <td style="color:var(--muted)">${row.views}</td>
+        <td class="revenue-text">${row.revenue}</td>
+        <td><span class="status-badge ${cls}">${sym}${row.status}</span></td>
+        <td><button class="table-action">Edit</button><button class="table-action">Stats</button></td>`;
+      tb.appendChild(tr);
+    });
+  }
+}
+
+async function loadCreatorDashboard() {
+  // Always render static first for instant display
+  populateCreatorStatic();
+
+  if (!_token) return;
+
+  // Try to load real creator data
+  const data = await apiFetch('/api/creators/dashboard');
+  if (!data.success || !data.data) return;
+
+  const { creator, shows, stats, monthlyRevenue } = data.data;
+
+  // Update header
+  const pageTitle = document.querySelector('.creator-page-title');
+  if (pageTitle && creator) pageTitle.textContent = creator.studioName;
+
+  // Update analytics cards with real stats
+  const ag = document.getElementById('analytics-grid');
+  if (ag && stats) {
+    ag.innerHTML = '';
+    const realAnalytics = [
+      {label:'Total Views',   value: formatNum(stats.totalViews),    delta:'+real', icon:'👁️', color:'#9d5cff'},
+      {label:'Earnings',      value: `$${stats.totalEarnings}`,      delta:'+real', icon:'💰', color:'#3d9fff'},
+      {label:'Watch Time',    value: `${stats.watchTime}hrs`,        delta:'+real', icon:'⏱️', color:'#00e5ff'},
+      {label:'Followers',     value: formatNum(stats.followers),     delta:'+real', icon:'❤️', color:'#ff3daa'},
+    ];
+    realAnalytics.forEach(a => {
+      const el=document.createElement('div'); el.className='glass analytics-card';
+      el.innerHTML=`
+        <div class="analytics-top"><div class="analytics-icon">${a.icon}</div><div class="analytics-delta">${a.delta}</div></div>
+        <div class="analytics-val" style="color:${a.color}">${a.value}</div>
+        <div class="analytics-label">${a.label}</div>`;
+      ag.appendChild(el);
+    });
+  }
+
+  // Update bar chart with real monthly revenue
+  if (monthlyRevenue && monthlyRevenue.length) {
+    const bc = document.getElementById('bar-chart');
+    if (bc) {
+      bc.innerHTML = '';
+      const vals = monthlyRevenue.map(m => m.earnings || 0);
+      const mx = Math.max(...vals) || 1;
+      const months = monthlyRevenue.map(m => m.month ? m.month.slice(5) : '');
+      vals.forEach((v,i) => {
+        const wrap=document.createElement('div'); wrap.className='bar-wrap';
+        const bar=document.createElement('div');
+        bar.className='bar'+(i===vals.length-1?' active':'');
+        bar.style.height=`${(v/mx)*110}px`;
+        const lbl=document.createElement('div'); lbl.className='bar-label'; lbl.textContent=months[i];
+        wrap.appendChild(bar); wrap.appendChild(lbl); bc.appendChild(wrap);
+      });
+      // Update total revenue display
+      const totalEl = document.querySelector('.graph-total');
+      if (totalEl) totalEl.textContent = `$${stats.totalEarnings.toLocaleString()}`;
+    }
+  }
+
+  // Update content table with real shows
+  if (shows && shows.length) {
+    const tb = document.getElementById('content-table-body');
+    if (tb) {
+      tb.innerHTML = '';
+      shows.forEach(row => {
+        const cls = 'status-live'; const sym = '● ';
+        const tr = document.createElement('tr');
+        tr.innerHTML=`
+          <td style="font-weight:600">${escHtml(row.title)}</td>
+          <td style="color:var(--muted)">${formatNum(row.views)}</td>
+          <td class="revenue-text">—</td>
+          <td><span class="status-badge ${cls}">${sym}Live</span></td>
+          <td><button class="table-action">Edit</button><button class="table-action">Stats</button></td>`;
+        tb.appendChild(tr);
+      });
+    }
+  }
+}
+
+/* ── Player interactions ───────────────────────────────────────── */
+let playing = false;
+let ccOn = true;
+let liked = false;
+
+function togglePlay(){
+  playing = !playing;
+  document.getElementById('play-center').style.opacity = playing ? '0' : '1';
+}
+function toggleCC(){
+  ccOn = !ccOn;
+  const sb = document.getElementById('subtitle-box');
+  const btn = document.getElementById('cc-btn');
+  sb.style.display = ccOn ? '' : 'none';
+  btn.style.color = ccOn ? 'var(--purple)' : 'rgba(255,255,255,0.5)';
+}
+async function toggleLike(){
+  if (!_token) { openAuth(); return; }
+  if (!_currentShowId || String(_currentShowId).startsWith('static')) {
+    // Static fallback toggle
+    liked = !liked;
+    const btn = document.getElementById('like-btn');
+    btn.textContent = liked ? '❤️ 184K' : '🤍 183K';
+    btn.classList.toggle('liked', liked);
+    return;
+  }
+  const data = await apiFetch(`/api/shows/${_currentShowId}/like`, { method: 'POST' });
+  if (data.success) {
+    liked = data.liked;
+    const btn = document.getElementById('like-btn');
+    btn.textContent = liked ? `❤️ ${data.likeCount}` : `🤍 ${data.likeCount}`;
+    btn.classList.toggle('liked', liked);
+  }
+}
+
+/* ── Watchlist toggle from player ───────────────────────────────── */
+async function toggleWatchlist(){
+  if (!_token) { openAuth(); return; }
+  if (!_currentShowId || String(_currentShowId).startsWith('static')) {
+    alert('Watchlist saved!'); return;
+  }
+  const data = await apiFetch(`/api/watchlist/${_currentShowId}`, { method: 'POST' });
+  if (data.success) {
+    const btn = document.querySelector('.action-btn[data-action="list"]');
+    if (btn) btn.textContent = data.added ? '✅ Listed' : '+ List';
+    loadWatchlistRow(); // refresh dashboard watchlist
+  }
+}
+
+/* ── Comment submission ──────────────────────────────────────────── */
+function setupCommentInput() {
+  const input = document.querySelector('.comment-input');
+  if (!input) return;
+  input.addEventListener('keydown', async (e) => {
+    if (e.key !== 'Enter') return;
+    const text = input.value.trim();
+    if (!text) return;
+    if (!_token) { openAuth(); return; }
+    if (!_currentShowId || String(_currentShowId).startsWith('static')) {
+      // Static fallback: add comment locally
+      const container = document.querySelector('.comments-section .glass');
+      const el = document.createElement('div');
+      el.className = 'comment-item';
+      el.innerHTML = `
+        <div class="comment-avatar">👤</div>
+        <div>
+          <div class="comment-author">${escHtml(_user?.name || 'You')} <span class="comment-time">just now</span></div>
+          <div class="comment-text">${escHtml(text)}</div>
+        </div>`;
+      container.insertBefore(el, input.nextSibling);
+      input.value = '';
+      return;
+    }
+    const data = await apiFetch(`/api/shows/${_currentShowId}/comment`, {
+      method: 'POST',
+      body: JSON.stringify({ text })
+    });
+    if (data.success) {
+      const c = data.data;
+      const container = document.querySelector('.comments-section .glass');
+      const el = document.createElement('div');
+      el.className = 'comment-item';
+      el.innerHTML = `
+        <div class="comment-avatar">👤</div>
+        <div>
+          <div class="comment-author">${escHtml(_user?.name || 'You')} <span class="comment-time">just now</span></div>
+          <div class="comment-text">${escHtml(c.text)}</div>
+        </div>`;
+      container.insertBefore(el, input.nextSibling);
+      input.value = '';
+    }
+  });
+}
+
+/* ── Save watch progress ─────────────────────────────────────── */
+async function saveProgress(showId, progress) {
+  if (!_token || !showId || String(showId).startsWith('static')) return;
+  await apiFetch('/api/users/progress', {
+    method: 'POST',
+    body: JSON.stringify({ showId, progress })
+  });
+}
+
+/* ── Refresh protected data after login ─────────────────────── */
+async function refreshProtectedData() {
+  await loadDashboardData();
+  await loadWatchlistRow();
+}
+
+/* ── Wire up nav auth button ────────────────────────────────── */
+(function wireNav(){
+  const actions = document.querySelector('.nav-actions');
+  if (!actions) return;
+  const btn = document.createElement('button');
+  btn.id = 'nav-auth-btn';
+  btn.className = 'btn-grad sm';
+  btn.textContent = _user ? `👤 ${_user.name.split(' ')[0]}` : 'Sign In';
+  btn.addEventListener('click', () => {
+    if (_user) logoutUser();
+    else openAuth();
+  });
+  actions.appendChild(btn);
+})();
+
+/* ── Wire "+ List" button in player to API ───────────────────── */
+(function wirePlayerButtons(){
+  const listBtn = document.querySelector('.player-actions .action-btn:last-child');
+  if (listBtn) {
+    listBtn.setAttribute('data-action','list');
+    listBtn.addEventListener('click', toggleWatchlist);
+  }
+  const likeBtn = document.getElementById('like-btn');
+  if (likeBtn) {
+    likeBtn.removeAttribute('onclick');
+    likeBtn.addEventListener('click', toggleLike);
+  }
+})();
+
+/* ── Wave path animation ───────────────────────────────────────── */
+(function(){
+  const waves = document.querySelectorAll('.wave-path');
+  let t=0;
+  function animateWaves(){
+    t+=0.005;
+    waves.forEach((w,i)=>{
+      const offset = i*0.6;
+      const amp = 60+i*20;
+      const y1 = 300+i*120 + Math.sin(t+offset)*amp;
+      const y2 = y1-100+Math.sin(t+offset+1)*40;
+      const y3 = y1+Math.sin(t+offset+2)*40;
+      w.setAttribute('d',`M0,${y1} Q300,${y2} 600,${y1} T1200,${y3} T1800,${y1}`);
+    });
+    requestAnimationFrame(animateWaves);
+  }
+  animateWaves();
+})();
+
+/* ── Utility helpers ─────────────────────────────────────────── */
+function escHtml(str='') {
+  return str.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+}
+function formatNum(n=0) {
+  if (n >= 1000000) return (n/1000000).toFixed(1)+'M';
+  if (n >= 1000)    return (n/1000).toFixed(1)+'K';
+  return n.toString();
+}
+function timeAgo(date) {
+  const s = Math.floor((Date.now() - date)/1000);
+  if (s < 60)   return 'just now';
+  if (s < 3600) return `${Math.floor(s/60)}m ago`;
+  if (s < 86400) return `${Math.floor(s/3600)}h ago`;
+  return `${Math.floor(s/86400)}d ago`;
+}
+
+/* ── Boot: load data & restore session ──────────────────────── */
+(async function boot(){
+  setupCommentInput();
+  updateNavAuth();
+
+  // Restore session from stored token
+  if (_token) {
+    const me = await apiFetch('/api/auth/me');
+    if (me.success) {
+      _user = me.user;
+      localStorage.setItem('nexusai_user', JSON.stringify(_user));
+      updateNavAuth();
+    } else {
+      // Token expired
+      _token = null; _user = null;
+      localStorage.removeItem('nexusai_token');
+      localStorage.removeItem('nexusai_user');
+    }
+  }
+
+  // Load and render all pages
+  await populateLanding();
+  loadDashboardData();
+  loadCreatorDashboard();
+
+  const shows = _apiShows.length ? _apiShows : SHOWS;
+  populateSidebar(shows);
+})();
+
+</script>
+</body>
+</html>
+<script>
+/* ═══════════════════════════════════════════════════════════════
+   NexusAI — Backend Connected Script
+   All UI/CSS/HTML is UNCHANGED.
+   This script replaces the static data with live API calls.
+   ═══════════════════════════════════════════════════════════════ */
+
+/* ── API Config ─────────────────────────────────────────────── */
+const API_BASE = '';  // empty = same origin (Express serves both at localhost:5000)
+
+/* ── API Helper ─────────────────────────────────────────────── */
+async function api(endpoint, options = {}) {
+  const headers = { 'Content-Type': 'application/json' };
+  if (authToken) headers['Authorization'] = `Bearer ${authToken}`;
+  try {
+    const res = await fetch(API_BASE + endpoint, {
+      headers,
+      ...options,
+      headers: { ...headers, ...(options.headers || {}) }
+    });
+    return await res.json();
+  } catch (err) {
+    console.error('API Error:', err);
+    return { success: false, message: err.message };
+  }
+}
+
+/* ── Auth State ─────────────────────────────────────────────── */
+let authToken   = localStorage.getItem('nexusai_token');
+let currentUser = JSON.parse(localStorage.getItem('nexusai_user') || 'null');
+let pendingPage = null;         // page to navigate after login
+let currentShowId = null;       // ID of show currently in player
+
+/* ── Auth Functions ─────────────────────────────────────────── */
+function setAuth(token, user) {
+  authToken = token;
+  currentUser = user;
+  localStorage.setItem('nexusai_token', token);
+  localStorage.setItem('nexusai_user', JSON.stringify(user));
+  updateNavAuth();
+}
+
+function logout() {
+  authToken = null;
+  currentUser = null;
+  localStorage.removeItem('nexusai_token');
+  localStorage.removeItem('nexusai_user');
+  updateNavAuth();
+  showPage('landing');
+}
+
+function updateNavAuth() {
+  const btn = document.getElementById('nav-user-btn');
+  if (!btn) return;
+  if (currentUser) {
+    btn.textContent = '👤 ' + currentUser.name.split(' ')[0];
+    btn.style.display = '';
+    btn.onclick = logout;
+    btn.title = 'Click to logout';
+  } else {
+    btn.style.display = 'none';
+  }
+}
+
+/* ── Inject auth button + modal into DOM ────────────────────── */
+(function() {
+  // Add user/logout button to nav actions
+  const navActions = document.querySelector('.nav-actions');
+  if (navActions) {
+    const btn = document.createElement('button');
+    btn.id = 'nav-user-btn';
+    btn.className = 'btn-outline sm';
+    btn.style.display = 'none';
+    navActions.appendChild(btn);
+    updateNavAuth();
+  }
+
+  // Inject auth modal (uses existing .glass, .btn-grad, .btn-outline CSS classes)
+  const modal = document.createElement('div');
+  modal.id = 'auth-modal';
+  modal.style.cssText = [
+    'display:none',
+    'position:fixed',
+    'inset:0',
+    'z-index:500',
+    'background:rgba(0,0,0,0.85)',
+    'backdrop-filter:blur(8px)',
+    '-webkit-backdrop-filter:blur(8px)',
+    'align-items:center',
+    'justify-content:center',
+  ].join(';');
+
+  modal.innerHTML = `
+    <div class="glass" style="padding:44px;max-width:420px;width:90%;position:relative">
+      <button onclick="hideAuthModal()" style="position:absolute;top:16px;right:20px;background:none;border:none;color:var(--muted);font-size:24px;cursor:pointer;line-height:1">✕</button>
+
+      <div style="text-align:center;margin-bottom:32px">
+        <div style="font-size:28px;margin-bottom:12px">◈</div>
+        <div id="auth-title" style="font-family:'Syne',sans-serif;font-size:22px;font-weight:800;background:linear-gradient(135deg,var(--purple),var(--blue));-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text">
+          Sign In to NexusAI
+        </div>
+        <div id="auth-subtitle" style="font-size:13px;color:var(--muted);margin-top:8px">
+          Stream AI-generated content
+        </div>
+      </div>
+
+      <div id="auth-error" style="display:none;background:rgba(255,61,170,0.1);border:1px solid rgba(255,61,170,0.3);border-radius:10px;padding:10px 14px;font-size:13px;color:#ff3daa;margin-bottom:16px;text-align:center"></div>
+
+      <div id="auth-name-wrap" style="display:none;margin-bottom:14px">
+        <input id="auth-name" placeholder="Your name" style="width:100%;background:rgba(255,255,255,0.06);border:1px solid var(--border);border-radius:12px;padding:13px 16px;color:var(--text);font-size:14px;outline:none;transition:border-color 0.2s" />
+      </div>
+      <div style="margin-bottom:14px">
+        <input id="auth-email" type="email" placeholder="Email address" style="width:100%;background:rgba(255,255,255,0.06);border:1px solid var(--border);border-radius:12px;padding:13px 16px;color:var(--text);font-size:14px;outline:none" />
+      </div>
+      <div style="margin-bottom:24px">
+        <input id="auth-password" type="password" placeholder="Password" style="width:100%;background:rgba(255,255,255,0.06);border:1px solid var(--border);border-radius:12px;padding:13px 16px;color:var(--text);font-size:14px;outline:none" />
+      </div>
+
+      <button id="auth-submit-btn" class="btn-grad" style="width:100%;justify-content:center;display:flex" onclick="submitAuth()">
+        Sign In
+      </button>
+
+      <div style="text-align:center;margin-top:20px;font-size:13px;color:var(--muted)">
+        <span id="auth-switch-text">Don't have an account?</span>
+        <span onclick="toggleAuthMode()" id="auth-switch-btn"
+          style="color:var(--purple);cursor:pointer;margin-left:6px;font-weight:700">
+          Register
+        </span>
+      </div>
+    </div>`;
+
+  document.body.appendChild(modal);
+})();
+
+let authMode = 'login';
+
+function showAuthModal(nextPage) {
+  if (nextPage) pendingPage = nextPage;
+  document.getElementById('auth-modal').style.display = 'flex';
+  clearAuthError();
+}
+function hideAuthModal() {
+  document.getElementById('auth-modal').style.display = 'none';
+}
+function clearAuthError() {
+  const e = document.getElementById('auth-error');
+  e.style.display = 'none'; e.textContent = '';
+}
+function showAuthError(msg) {
+  const e = document.getElementById('auth-error');
+  e.textContent = msg; e.style.display = '';
+}
+function toggleAuthMode() {
+  authMode = authMode === 'login' ? 'register' : 'login';
+  const isReg = authMode === 'register';
+  document.getElementById('auth-title').textContent       = isReg ? 'Create Account'               : 'Sign In to NexusAI';
+  document.getElementById('auth-subtitle').textContent    = isReg ? 'Join the AI streaming revolution' : 'Stream AI-generated content';
+  document.getElementById('auth-name-wrap').style.display = isReg ? '' : 'none';
+  document.getElementById('auth-submit-btn').textContent  = isReg ? 'Create Account'               : 'Sign In';
+  document.getElementById('auth-switch-text').textContent = isReg ? 'Already have an account?'     : "Don't have an account?";
+  document.getElementById('auth-switch-btn').textContent  = isReg ? 'Sign In'                      : 'Register';
+  clearAuthError();
+}
+async function submitAuth() {
+  const btn = document.getElementById('auth-submit-btn');
+  btn.textContent = 'Please wait...';
+  btn.disabled = true;
+  clearAuthError();
+  try {
+    const email    = document.getElementById('auth-email').value.trim();
+    const password = document.getElementById('auth-password').value;
+    let result;
+    if (authMode === 'login') {
+      result = await api('/api/auth/login', {
+        method: 'POST',
+        body: JSON.stringify({ email, password })
+      });
+    } else {
+      const name = document.getElementById('auth-name').value.trim();
+      result = await api('/api/auth/register', {
+        method: 'POST',
+        body: JSON.stringify({ name, email, password })
+      });
+    }
+    if (result.success) {
+      setAuth(result.token, result.user);
+      hideAuthModal();
+      if (pendingPage) { const p = pendingPage; pendingPage = null; showPage(p); }
+    } else {
+      showAuthError(result.message || 'Something went wrong');
+    }
+  } finally {
+    btn.textContent = authMode === 'login' ? 'Sign In' : 'Create Account';
+    btn.disabled = false;
+  }
+}
+
+/* ── Static Fallback Data (used if API fails) ───────────────── */
+const SHOWS_FALLBACK = [
+  {id:'fallback1',title:"Neural Drift",   genre:"Sci-Fi Series",    rating:"9.2",ep:"S2 E8",color:"#9d5cff",emoji:"🧠"},
+  {id:'fallback2',title:"Pixel Gods",     genre:"AI Animation",     rating:"8.7",ep:"S1 E3",color:"#3d9fff",emoji:"🎨"},
+  {id:'fallback3',title:"Echo Chamber",  genre:"AI Thriller",      rating:"9.5",ep:"S3 E1",color:"#ff3daa",emoji:"🔮"},
+  {id:'fallback4',title:"Quantum Bloom", genre:"AI Documentary",   rating:"8.9",ep:"S1 E6",color:"#00e5ff",emoji:"🌸"},
+  {id:'fallback5',title:"Synthetic Soul",genre:"AI Drama",         rating:"9.1",ep:"S2 E4",color:"#ffaa3d",emoji:"💫"},
+  {id:'fallback6',title:"The Latent Space",genre:"AI Podcast",    rating:"8.4",ep:"EP 22", color:"#7dff9d",emoji:"🎙️"},
+];
+
+// Normalize API show document → card-compatible shape
+function normalizeShow(s) {
+  return {
+    id:    s._id,
+    title: s.title,
+    genre: s.genre,
+    rating:String(s.rating ? Number(s.rating).toFixed(1) : '0.0'),
+    ep:    s.episodes && s.episodes.length
+           ? `S1 E${s.episodes.length}` : s.category || s.genre,
+    color: s.color || '#9d5cff',
+    emoji: s.emoji || '🎬',
+  };
+}
+
+let SHOWS = [...SHOWS_FALLBACK];  // live data replaces this
+
+const CATS = [
+  {label:"AI Shorts",  icon:"⚡",  count:"2.4K",color:"#9d5cff"},
+  {label:"AI Series",  icon:"📺",  count:"842", color:"#3d9fff"},
+  {label:"AI Animation",icon:"🎨", count:"1.1K",color:"#ff3daa"},
+  {label:"AI Podcasts",icon:"🎙️",  count:"673", color:"#00e5ff"},
+  {label:"AI Docs",    icon:"🔬",  count:"394", color:"#ffaa3d"},
+  {label:"AI Music",   icon:"🎵",  count:"1.8K",color:"#7dff9d"},
+];
+const MONTHS    = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+const GRAPH_DATA= [40,58,45,72,68,85,90,78,95,88,102,118]; // fallback; replaced by API
+
+/* ── Neural Canvas with Cursor Glow ────────────────────────── */
+(function(){
+  const canvas = document.getElementById('neural-canvas');
+  const ctx    = canvas.getContext('2d');
+  const glow   = document.getElementById('cursor-glow');
+  let W, H, nodes;
+  let mx = -9999, my = -9999;
+  document.addEventListener('mousemove', e => {
+    mx = e.clientX; my = e.clientY;
+    glow.style.left = mx + 'px';
+    glow.style.top  = my + 'px';
+  });
+  document.addEventListener('mouseleave', () => { mx = -9999; my = -9999; });
+  function resize(){
+    W = canvas.width  = window.innerWidth;
+    H = canvas.height = window.innerHeight;
+    nodes = Array.from({length:70}, () => ({
+      x:Math.random()*W, y:Math.random()*H,
+      vx:(Math.random()-0.5)*0.35, vy:(Math.random()-0.5)*0.35,
+      r:Math.random()*2+1, baseR:0,
+    }));
+    nodes.forEach(n => n.baseR = n.r);
+  }
+  function draw(){
+    ctx.clearRect(0,0,W,H);
+    nodes.forEach(n => {
+      n.x += n.vx; n.y += n.vy;
+      if(n.x<0||n.x>W) n.vx*=-1;
+      if(n.y<0||n.y>H) n.vy*=-1;
+      const dx=n.x-mx, dy=n.y-my, d=Math.sqrt(dx*dx+dy*dy);
+      const proximity = Math.max(0, 1 - d/180);
+      n.r = n.baseR + proximity * 5; n.glow = proximity;
+    });
+    for(let i=0;i<nodes.length;i++){
+      for(let j=i+1;j<nodes.length;j++){
+        const dx=nodes[i].x-nodes[j].x, dy=nodes[i].y-nodes[j].y;
+        const dist=Math.sqrt(dx*dx+dy*dy);
+        if(dist<130){
+          const alpha=0.13*(1-dist/130);
+          const boost=Math.max(nodes[i].glow,nodes[j].glow);
+          ctx.beginPath();
+          ctx.strokeStyle=`rgba(157,92,255,${alpha+boost*0.5})`;
+          ctx.lineWidth=0.5+boost*1.5;
+          ctx.moveTo(nodes[i].x,nodes[i].y);
+          ctx.lineTo(nodes[j].x,nodes[j].y);
+          ctx.stroke();
+        }
+      }
+    }
+    nodes.forEach(n => {
+      const g=ctx.createRadialGradient(n.x,n.y,0,n.x,n.y,n.r*4);
+      if(n.glow>0.05){
+        g.addColorStop(0,`rgba(200,140,255,${0.9+n.glow*0.1})`);
+        g.addColorStop(0.4,`rgba(157,92,255,${n.glow*0.7})`);
+        g.addColorStop(1,'rgba(61,159,255,0)');
+      } else {
+        g.addColorStop(0,'rgba(157,92,255,0.8)');
+        g.addColorStop(1,'rgba(61,159,255,0)');
+      }
+      ctx.beginPath(); ctx.arc(n.x,n.y,n.r,0,Math.PI*2);
+      ctx.fillStyle=g; ctx.fill();
+    });
+    requestAnimationFrame(draw);
+  }
+  resize(); draw();
+  window.addEventListener('resize', resize);
+})();
+
+/* ── Nav scroll effect ──────────────────────────────────────── */
+window.addEventListener('scroll', () => {
+  document.getElementById('main-nav').classList.toggle('scrolled', window.scrollY > 40);
+});
+
+/* ── Page Switcher ──────────────────────────────────────────── */
+const AUTH_REQUIRED = ['dashboard', 'creator'];
+
+function showPage(id) {
+  // Auth guard for protected pages
+  if (AUTH_REQUIRED.includes(id) && !currentUser) {
+    showAuthModal(id);
+    return;
+  }
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.getElementById('page-'+id).classList.add('active');
+  document.querySelectorAll('.tab-btn').forEach(b =>
+    b.classList.toggle('active', b.dataset.page === id));
+  window.scrollTo({top:0, behavior:'smooth'});
+
+  // Load live data for each page
+  if (id === 'landing')   loadLanding();
+  if (id === 'dashboard') loadDashboard();
+  if (id === 'creator')   loadCreator();
+}
+
+/* ── Show Card builder ──────────────────────────────────────── */
+function makeShowCard(show, wide=false){
+  const card = document.createElement('div');
+  card.className = 'show-card' + (wide?' wide':'');
+  card.style.boxShadow = '0 4px 18px rgba(0,0,0,0.5)';
+  card.innerHTML = `
+    <div class="show-card-thumb" style="background:linear-gradient(135deg,${show.color}33,#070710)">
+      <span>${show.emoji}</span>
+      <div class="show-card-overlay">
+        <button class="play-btn">▶</button>
+      </div>
+      <div class="show-card-rating">★ ${show.rating}</div>
+    </div>
+    <div class="show-card-info" style="border-top-color:${show.color}33">
+      <div class="show-card-title">${show.title}</div>
+      <div class="show-card-genre">${show.genre}</div>
+      <div class="show-card-ep" style="color:${show.color}">${show.ep}</div>
+    </div>`;
+
+  card.addEventListener('click', () => {
+    currentShowId = show.id;
+    loadPlayerPage(show);
+    showPage('player');
+  });
+  card.addEventListener('mouseenter', () => {
+    card.style.transform = 'scale(1.06) translateY(-4px)';
+    card.style.boxShadow = `0 0 32px ${show.color}55`;
+  });
+  card.addEventListener('mouseleave', () => {
+    card.style.transform = '';
+    card.style.boxShadow = '0 4px 18px rgba(0,0,0,0.5)';
+  });
+  return card;
+}
+
+/* ── Load Landing Page data from API ─────────────────────────── */
+async function loadLanding() {
+  try {
+    const result = await api('/api/shows?trending=true&limit=8');
+    if (result.success && result.data && result.data.length) {
+      SHOWS = result.data.map(normalizeShow);
+    }
+  } catch(e) { /* use fallback */ }
+
+  // Trending row
+  const tr = document.getElementById('trending-row');
+  if (tr) {
+    tr.innerHTML = '';
+    [...SHOWS, ...SHOWS.slice(0,3)].forEach(s => tr.appendChild(makeShowCard(s, true)));
+  }
+
+  // Categories (static, no API endpoint)
+  const cg = document.getElementById('cat-grid');
+  if (cg && !cg.hasChildNodes()) {
+    CATS.forEach(cat => {
+      const el = document.createElement('div');
+      el.className = 'glass cat-card';
+      el.style.borderTopColor = cat.color;
+      el.innerHTML = `
+        <div class="cat-icon-box" style="background:${cat.color}22;border-color:${cat.color}44">${cat.icon}</div>
+        <div class="cat-label">${cat.label}</div>
+        <div class="cat-count">${cat.count} titles</div>`;
+      el.addEventListener('mouseenter', () => {
+        el.style.transform='translateY(-4px)';
+        el.style.boxShadow=`0 8px 28px ${cat.color}33`;
+      });
+      el.addEventListener('mouseleave', () => {
+        el.style.transform=''; el.style.boxShadow='';
+      });
+      cg.appendChild(el);
+    });
+  }
+}
+
+/* ── Load Dashboard data from API ─────────────────────────────── */
+async function loadDashboard() {
+  const h = new Date().getHours();
+  const g = h<12?'Good morning':h<18?'Good afternoon':'Good evening';
+  const sub = document.getElementById('greeting-sub');
+  if (sub) sub.textContent = g + ' ✦';
+
+  // Update greeting name
+  if (currentUser) {
+    const title = document.querySelector('.dash-greeting-title');
+    if (title) {
+      title.innerHTML = `Welcome back, <span class="grad-text">${currentUser.name.split(' ')[0]}</span> 👾`;
+    }
+  }
+
+  // Load all shows for rows
+  try {
+    const result = await api('/api/shows?limit=12');
+    if (result.success && result.data) SHOWS = result.data.map(normalizeShow);
+  } catch(e) {}
+
+  // Continue Watching from user profile
+  const cg = document.getElementById('continue-grid');
+  if (cg) {
+    cg.innerHTML = '';
+    try {
+      const profile = await api('/api/users/profile');
+      if (profile.success && profile.data.watchHistory && profile.data.watchHistory.length) {
+        profile.data.watchHistory.slice(0,3).forEach(h => {
+          const show = SHOWS.find(s => s.id === (h.show._id||h.show)) || SHOWS[0];
+          const pct  = h.progress || 30;
+          const el   = document.createElement('div');
+          el.className = 'glass continue-card';
+          el.innerHTML = `
+            <div class="continue-thumb" style="background:linear-gradient(135deg,${show.color}44,#070710);border-color:${show.color}33">${show.emoji}</div>
+            <div style="flex:1">
+              <div class="continue-info-title">${show.title}</div>
+              <div class="continue-info-ep">${show.genre}</div>
+              <div class="progress-bar">
+                <div class="progress-fill" style="width:${pct}%;background:linear-gradient(90deg,${show.color},${show.color}88)"></div>
+              </div>
+              <div class="continue-pct">${pct}% watched</div>
+            </div>`;
+          el.addEventListener('click', () => { currentShowId = show.id; loadPlayerPage(show); showPage('player'); });
+          cg.appendChild(el);
+        });
+      } else { throw new Error('no history'); }
+    } catch(e) {
+      // Fallback: show first 3 shows with static progress
+      SHOWS.slice(0,3).forEach((s,i) => {
+        const pct = 30 + (i+1)*13;
+        const el = document.createElement('div');
+        el.className = 'glass continue-card';
+        el.innerHTML = `
+          <div class="continue-thumb" style="background:linear-gradient(135deg,${s.color}44,#070710);border-color:${s.color}33">${s.emoji}</div>
+          <div style="flex:1">
+            <div class="continue-info-title">${s.title}</div>
+            <div class="continue-info-ep">${s.genre}</div>
+            <div class="progress-bar">
+              <div class="progress-fill" style="width:${pct}%;background:linear-gradient(90deg,${s.color},${s.color}88)"></div>
+            </div>
+            <div class="continue-pct">${pct}% watched</div>
+          </div>`;
+        cg.appendChild(el);
+      });
+    }
+  }
+
+  // Show rows
+  const rows = [
+    ['rec-row',    SHOWS,                true],
+    ['trend2-row', [...SHOWS].reverse(), false],
+    ['anim-row',   SHOWS.slice(1,5),     false],
+  ];
+  rows.forEach(([id, list, wide]) => {
+    const el = document.getElementById(id);
+    if (!el) return;
+    el.innerHTML = '';
+    list.forEach(s => el.appendChild(makeShowCard(s, wide)));
+  });
+
+  // Watchlist
+  const wl = document.getElementById('watchlist-row');
+  if (wl) {
+    wl.innerHTML = '';
+    try {
+      const result = await api('/api/watchlist');
+      const list   = (result.success && result.data && result.data.length)
+                     ? result.data.map(normalizeShow)
+                     : SHOWS.slice(0,4);
+      list.forEach(s => wl.appendChild(makeShowCard(s)));
+    } catch(e) {
+      SHOWS.slice(0,4).forEach(s => wl.appendChild(makeShowCard(s)));
+    }
+    const add = document.createElement('div');
+    add.className = 'watchlist-add';
+    add.innerHTML = '<div style="font-size:28px;opacity:0.5">+</div><div style="font-size:12px;color:var(--muted)">Add more</div>';
+    wl.appendChild(add);
+  }
+}
+
+/* ── Load Creator Dashboard from API ────────────────────────── */
+async function loadCreator() {
+  const ag = document.getElementById('analytics-grid');
+  const bc = document.getElementById('bar-chart');
+  const tb = document.getElementById('content-table-body');
+
+  // Check if user is a creator
+  if (!currentUser || currentUser.role === 'user') {
+    // Show register-as-creator prompt instead of dashboard
+    if (ag) {
+      ag.innerHTML = `
+        <div class="glass analytics-card" style="grid-column:1/-1;text-align:center;padding:40px">
+          <div style="font-size:36px;margin-bottom:16px">🎬</div>
+          <div style="font-family:'Syne',sans-serif;font-size:20px;font-weight:800;margin-bottom:12px">Become a Creator</div>
+          <p style="color:var(--muted);margin-bottom:24px">Start your AI content empire on NexusAI.</p>
+          <button class="btn-grad" onclick="registerAsCreator()">Apply for Creator Access</button>
+        </div>`;
+    }
+    return;
+  }
+
+  try {
+    const result = await api('/api/creators/dashboard');
+    if (!result.success) throw new Error(result.message);
+
+    const { stats, monthlyRevenue, shows, creator } = result.data;
+
+    // Update header
+    const headerTitle = document.querySelector('.creator-page-title');
+    if (headerTitle && creator) headerTitle.textContent = creator.studioName || 'Creator Studio';
+
+    // Analytics cards
+    if (ag) {
+      ag.innerHTML = '';
+      const cards = [
+        { label:'Total Views',  value: fmtNum(stats.totalViews),    delta:'+18%', icon:'👁️',  color:'#9d5cff' },
+        { label:'Earnings',     value:'$'+fmtNum(stats.totalEarnings), delta:'+32%', icon:'💰', color:'#3d9fff' },
+        { label:'Watch Time',   value: fmtNum(stats.watchTime)+' hrs', delta:'+11%', icon:'⏱️', color:'#00e5ff' },
+        { label:'Followers',    value: fmtNum(stats.followers),     delta:'+24%', icon:'❤️',  color:'#ff3daa' },
+      ];
+      cards.forEach(a => {
+        const el = document.createElement('div');
+        el.className = 'glass analytics-card';
+        el.innerHTML = `
+          <div class="analytics-top">
+            <div class="analytics-icon">${a.icon}</div>
+            <div class="analytics-delta">${a.delta}</div>
+          </div>
+          <div class="analytics-val" style="color:${a.color}">${a.value}</div>
+          <div class="analytics-label">${a.label}</div>`;
+        ag.appendChild(el);
+      });
+    }
+
+    // Revenue bar chart
+    if (bc && monthlyRevenue && monthlyRevenue.length) {
+      bc.innerHTML = '';
+      const graphData = monthlyRevenue.map(m => m.earnings || 0);
+      const total     = monthlyRevenue.reduce((s,m) => s + (m.earnings||0), 0);
+      const graphTotal= document.querySelector('.graph-total');
+      if (graphTotal) graphTotal.textContent = '$' + fmtNum(total);
+      const mx = Math.max(...graphData, 1);
+      graphData.forEach((v, i) => {
+        const wrap = document.createElement('div');
+        wrap.className = 'bar-wrap';
+        const bar = document.createElement('div');
+        bar.className = 'bar' + (i === graphData.length-1 ? ' active' : '');
+        bar.style.height = `${(v/mx)*110}px`;
+        bar.addEventListener('mouseenter', () => bar.style.background = 'linear-gradient(180deg,var(--purple),var(--blue))');
+        bar.addEventListener('mouseleave', () => { if (i !== graphData.length-1) bar.style.background = 'rgba(157,92,255,0.25)'; });
+        const lbl = document.createElement('div');
+        lbl.className = 'bar-label';
+        lbl.textContent = MONTHS[i % 12];
+        wrap.appendChild(bar); wrap.appendChild(lbl); bc.appendChild(wrap);
+      });
+    }
+
+    // Content table
+    if (tb && shows) {
+      tb.innerHTML = '';
+      shows.slice(0,6).forEach(row => {
+        const earned  = row.likes ? (row.likes.length * 0.015).toFixed(0) : '0';
+        const status  = row.views > 50000 ? 'Live' : 'Processing';
+        const cls     = status === 'Live' ? 'status-live' : 'status-processing';
+        const sym     = status === 'Live' ? '● ' : '◌ ';
+        const tr      = document.createElement('tr');
+        tr.innerHTML  = `
+          <td style="font-weight:600">${row.title}</td>
+          <td style="color:var(--muted)">${fmtNum(row.views)}</td>
+          <td class="revenue-text">$${earned}</td>
+          <td><span class="status-badge ${cls}">${sym}${status}</span></td>
+          <td>
+            <button class="table-action">Edit</button>
+            <button class="table-action">Stats</button>
+          </td>`;
+        tb.appendChild(tr);
+      });
+    }
+
+  } catch(err) {
+    console.error('Creator dashboard error:', err);
+    // Fallback to static data if API fails
+    if (ag && !ag.hasChildNodes()) buildStaticCreator();
+  }
+}
+
+async function registerAsCreator() {
+  const studioName = prompt('Enter your studio name:');
+  if (!studioName) return;
+  const result = await api('/api/creators/register', {
+    method: 'POST',
+    body: JSON.stringify({ studioName, bio: 'AI content creator on NexusAI' })
+  });
+  if (result.success) {
+    // Update local user role
+    currentUser.role = 'creator';
+    localStorage.setItem('nexusai_user', JSON.stringify(currentUser));
+    loadCreator();
+  } else {
+    alert(result.message || 'Could not register as creator');
+  }
+}
+
+/* ── Number formatter ─────────────────────────────────────── */
+function fmtNum(n) {
+  if (!n) return '0';
+  if (n >= 1000000) return (n/1000000).toFixed(1) + 'M';
+  if (n >= 1000)    return (n/1000).toFixed(1) + 'K';
+  return String(n);
+}
+
+/* ── Load Player Page with show data ──────────────────────── */
+async function loadPlayerPage(show) {
+  // Update player UI with selected show info
+  const title = document.querySelector('.player-title');
+  if (title) title.textContent = show.title + ' · ' + show.genre;
+
+  const emoji = document.querySelector('.player-emoji-bg');
+  if (emoji) emoji.textContent = show.emoji;
+
+  const likeBtn = document.getElementById('like-btn');
+
+  // Fetch full show data + comments
+  if (show.id && !show.id.toString().startsWith('fallback')) {
+    try {
+      const result = await api(`/api/shows/${show.id}`);
+      if (result.success) {
+        const s = result.data;
+        const isLiked = currentUser && s.likes && s.likes.includes(currentUser.id);
+        if (likeBtn) {
+          likeBtn.textContent = (isLiked ? '❤️ ' : '🤍 ') + fmtNum(s.likes ? s.likes.length : 0);
+          likeBtn.className   = 'action-btn' + (isLiked ? ' liked' : '');
+        }
+        // Load comments
+        loadComments(result.comments || []);
+      }
+    } catch(e) {}
+  }
+
+  // Setup comment input listener
+  const commentInput = document.querySelector('.comment-input');
+  if (commentInput) {
+    commentInput.onkeydown = async (e) => {
+      if (e.key === 'Enter' && commentInput.value.trim()) {
+        if (!currentUser) { showAuthModal(); return; }
+        if (!currentShowId || currentShowId.toString().startsWith('fallback')) return;
+        const text   = commentInput.value.trim();
+        commentInput.value = '';
+        const result = await api(`/api/shows/${currentShowId}/comment`, {
+          method: 'POST',
+          body: JSON.stringify({ text })
+        });
+        if (result.success) {
+          prependComment({ emoji:'👤', author: currentUser.name, time:'Just now', text });
+        }
+      }
+    };
+  }
+
+  // Update sidebar with all shows
+  const sl = document.getElementById('sidebar-list');
+  if (sl) {
+    sl.innerHTML = '';
+    SHOWS.forEach(s => {
+      const el = document.createElement('div');
+      el.className = 'sidebar-item';
+      el.innerHTML = `
+        <div class="sidebar-thumb" style="background:linear-gradient(135deg,${s.color}33,#070710);border-color:${s.color}22">${s.emoji}</div>
+        <div>
+          <div class="sidebar-item-title">${s.title}</div>
+          <div class="sidebar-item-ep">${s.ep}</div>
+          <div style="font-size:11px;color:${s.color}">★ ${s.rating}</div>
+        </div>`;
+      el.addEventListener('click', () => { currentShowId = s.id; loadPlayerPage(s); });
+      sl.appendChild(el);
+    });
+  }
+}
+
+function loadComments(comments) {
+  const box = document.querySelector('.comments-section .glass');
+  if (!box) return;
+  // Remove old dynamic comments (keep input)
+  const input = box.querySelector('.comment-input');
+  box.innerHTML = '';
+  if (input) box.appendChild(input);
+  comments.slice(0,5).forEach(c => {
+    const user   = c.user || {};
+    const name   = user.name || 'Anonymous';
+    const date   = c.createdAt ? new Date(c.createdAt).toLocaleDateString() : '';
+    prependComment({ emoji:'👤', author: name, time: date, text: c.text });
+  });
+}
+
+function prependComment({ emoji, author, time, text }) {
+  const box = document.querySelector('.comments-section .glass');
+  if (!box) return;
+  const el = document.createElement('div');
+  el.className = 'comment-item';
+  el.innerHTML = `
+    <div class="comment-avatar">${emoji}</div>
+    <div>
+      <div class="comment-author">${author} <span class="comment-time">${time}</span></div>
+      <div class="comment-text">${text}</div>
+    </div>`;
+  const input = box.querySelector('.comment-input');
+  if (input) box.insertBefore(el, input.nextSibling);
+  else box.insertBefore(el, box.firstChild);
+}
+
+/* ── Player Interactions ────────────────────────────────────── */
+let playing = false;
+let ccOn    = true;
+
+function togglePlay(){
+  playing = !playing;
+  document.getElementById('play-center').style.opacity = playing ? '0' : '1';
+}
+
+function toggleCC(){
+  ccOn = !ccOn;
+  const sb  = document.getElementById('subtitle-box');
+  const btn = document.getElementById('cc-btn');
+  sb.style.display  = ccOn ? '' : 'none';
+  btn.style.color   = ccOn ? 'var(--purple)' : 'rgba(255,255,255,0.5)';
+}
+
+async function toggleLike(){
+  if (!currentUser) { showAuthModal(); return; }
+  const btn = document.getElementById('like-btn');
+  if (!currentShowId || currentShowId.toString().startsWith('fallback')) {
+    // Local toggle only (no real show)
+    const liked = btn.classList.toggle('liked');
+    btn.textContent = liked ? '❤️ 184K' : '🤍 183K';
+    return;
+  }
+  const result = await api(`/api/shows/${currentShowId}/like`, { method: 'POST' });
+  if (result.success) {
+    btn.textContent = (result.liked ? '❤️ ' : '🤍 ') + fmtNum(result.likeCount);
+    btn.className   = 'action-btn' + (result.liked ? ' liked' : '');
+  }
+}
+
+/* ── Watchlist Toggle (from watchlist "+ List" button) ──────── */
+async function toggleWatchlist(showId) {
+  if (!currentUser) { showAuthModal(); return; }
+  if (!showId || showId.toString().startsWith('fallback')) return;
+  const result = await api(`/api/watchlist/${showId}`, { method: 'POST' });
+  if (result.success) {
+    const msg = result.added ? '✅ Added to watchlist' : '🗑 Removed from watchlist';
+    showToast(msg);
+  }
+}
+
+/* ── Toast notification ─────────────────────────────────────── */
+function showToast(msg) {
+  let toast = document.getElementById('nexus-toast');
+  if (!toast) {
+    toast = document.createElement('div');
+    toast.id = 'nexus-toast';
+    toast.style.cssText = 'position:fixed;bottom:100px;left:50%;transform:translateX(-50%);background:rgba(157,92,255,0.9);backdrop-filter:blur(8px);color:#fff;padding:10px 22px;border-radius:50px;font-size:13px;font-weight:700;z-index:300;transition:opacity 0.4s;pointer-events:none';
+    document.body.appendChild(toast);
+  }
+  toast.textContent = msg;
+  toast.style.opacity = '1';
+  setTimeout(() => toast.style.opacity = '0', 2500);
+}
+
+/* ── Wire up "+ List" button in player ──────────────────────── */
+document.addEventListener('DOMContentLoaded', () => {
+  const listBtn = document.querySelector('.player-actions .action-btn:nth-child(3)');
+  if (listBtn) listBtn.onclick = () => toggleWatchlist(currentShowId);
+});
+
+/* ── Static creator fallback ────────────────────────────────── */
+function buildStaticCreator() {
+  const ANALYTICS = [
+    {label:"Total Views",value:"2.4M",delta:"+18%",icon:"👁️",color:"#9d5cff"},
+    {label:"Earnings",value:"$12,840",delta:"+32%",icon:"💰",color:"#3d9fff"},
+    {label:"Watch Time",value:"84K hrs",delta:"+11%",icon:"⏱️",color:"#00e5ff"},
+    {label:"Subscribers",value:"48.2K",delta:"+24%",icon:"❤️",color:"#ff3daa"},
+  ];
+  const CONTENT_TABLE = [
+    {title:"Neural Drift – Ep 9",views:"182K",status:"Live",revenue:"$2,840"},
+    {title:"Pixel Gods – Ep 4",views:"94K",status:"Processing",revenue:"$1,230"},
+    {title:"Echo Chamber – Trailer",views:"310K",status:"Live",revenue:"$4,500"},
+    {title:"Quantum Bloom",views:"67K",status:"Draft",revenue:"$0"},
+  ];
+  const ag = document.getElementById('analytics-grid');
+  if (ag) {
+    ag.innerHTML = '';
+    ANALYTICS.forEach(a => {
+      const el = document.createElement('div');
+      el.className = 'glass analytics-card';
+      el.innerHTML = `
+        <div class="analytics-top"><div class="analytics-icon">${a.icon}</div><div class="analytics-delta">${a.delta}</div></div>
+        <div class="analytics-val" style="color:${a.color}">${a.value}</div>
+        <div class="analytics-label">${a.label}</div>`;
+      ag.appendChild(el);
+    });
+  }
+  const bc = document.getElementById('bar-chart');
+  if (bc && !bc.hasChildNodes()) {
+    const gd = [40,58,45,72,68,85,90,78,95,88,102,118];
+    const mx = Math.max(...gd);
+    gd.forEach((v,i) => {
+      const wrap = document.createElement('div'); wrap.className = 'bar-wrap';
+      const bar  = document.createElement('div'); bar.className = 'bar'+(i===11?' active':'');
+      bar.style.height = `${(v/mx)*110}px`;
+      bar.addEventListener('mouseenter', () => bar.style.background='linear-gradient(180deg,var(--purple),var(--blue))');
+      bar.addEventListener('mouseleave', () => { if(i!==11) bar.style.background='rgba(157,92,255,0.25)'; });
+      const lbl = document.createElement('div'); lbl.className='bar-label'; lbl.textContent=MONTHS[i];
+      wrap.appendChild(bar); wrap.appendChild(lbl); bc.appendChild(wrap);
+    });
+  }
+  const tb = document.getElementById('content-table-body');
+  if (tb && !tb.hasChildNodes()) {
+    CONTENT_TABLE.forEach(row => {
+      const cls = row.status==='Live'?'status-live':row.status==='Processing'?'status-processing':'status-draft';
+      const sym = row.status==='Live'?'● ':row.status==='Processing'?'◌ ':'○ ';
+      const tr  = document.createElement('tr');
+      tr.innerHTML = `
+        <td style="font-weight:600">${row.title}</td>
+        <td style="color:var(--muted)">${row.views}</td>
+        <td class="revenue-text">${row.revenue}</td>
+        <td><span class="status-badge ${cls}">${sym}${row.status}</span></td>
+        <td><button class="table-action">Edit</button><button class="table-action">Stats</button></td>`;
+      tb.appendChild(tr);
+    });
+  }
+}
+
+/* ── Wave path animation ─────────────────────────────────────── */
+(function(){
+  const waves = document.querySelectorAll('.wave-path');
+  let t = 0;
+  function animateWaves(){
+    t += 0.005;
+    waves.forEach((w,i) => {
+      const offset = i*0.6, amp = 60+i*20;
+      const y1 = 300+i*120 + Math.sin(t+offset)*amp;
+      const y2 = y1-100+Math.sin(t+offset+1)*40;
+      const y3 = y1+Math.sin(t+offset+2)*40;
+      w.setAttribute('d', `M0,${y1} Q300,${y2} 600,${y1} T1200,${y3} T1800,${y1}`);
+    });
+    requestAnimationFrame(animateWaves);
+  }
+  animateWaves();
+})();
+
+/* ── Initial page load ──────────────────────────────────────── */
+loadLanding();
+</script>
+</body>
+</html>

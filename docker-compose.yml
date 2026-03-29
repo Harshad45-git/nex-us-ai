@@ -1,0 +1,47 @@
+# ═══════════════════════════════════════════════════════════════
+#  NexusAI — docker-compose.yml
+# ═══════════════════════════════════════════════════════════════
+
+version: '3.8'
+
+services:
+
+  # ── NexusAI Backend ────────────────────────────────────────
+  backend:
+    build: .
+    container_name: nexusai-backend
+    restart: always
+    ports:
+      - "5000:5000"
+    environment:
+      - MONGO_URI=${MONGO_URI}
+      - JWT_SECRET=${JWT_SECRET}
+      - PORT=5000
+      - NODE_ENV=production
+    depends_on:
+      - mongo
+    volumes:
+      - ./public:/app/public
+    networks:
+      - nexusai-network
+
+  # ── MongoDB Local (optional if not using Atlas) ────────────
+  mongo:
+    image: mongo:7
+    container_name: nexusai-mongo
+    restart: always
+    ports:
+      - "27017:27017"
+    volumes:
+      - mongo-data:/data/db
+    networks:
+      - nexusai-network
+
+# ── Volumes ────────────────────────────────────────────────────
+volumes:
+  mongo-data:
+
+# ── Networks ───────────────────────────────────────────────────
+networks:
+  nexusai-network:
+    driver: bridge

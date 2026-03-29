@@ -1,0 +1,53 @@
+# ═══════════════════════════════════════════════════════════════
+#  NexusAI — .gitignore
+# ═══════════════════════════════════════════════════════════════
+
+# ── Environment Variables (NEVER commit these!) ───────────────
+.env
+.env.local
+.env.development
+.env.production
+.env.test
+
+# ── Node Modules ──────────────────────────────────────────────
+node_modules/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# ── Build Output ──────────────────────────────────────────────
+dist/
+build/
+.next/
+out/
+
+# ── Logs ──────────────────────────────────────────────────────
+logs/
+*.log
+pids/
+*.pid
+
+# ── OS Files ──────────────────────────────────────────────────
+.DS_Store
+.DS_Store?
+Thumbs.db
+desktop.ini
+
+# ── Editor Files ──────────────────────────────────────────────
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# ── Uploads (user uploaded files) ────────────────────────────
+public/uploads/
+uploads/
+
+# ── Coverage ──────────────────────────────────────────────────
+coverage/
+.nyc_output/
+
+# ── Misc ──────────────────────────────────────────────────────
+*.pem
+.vercel
+.netlify
